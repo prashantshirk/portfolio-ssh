@@ -1,0 +1,7 @@
+node_modules/
+keys/
+*.jpg
+*.png
+-p/
+portfolio-ssh/
+scratch_*.js
