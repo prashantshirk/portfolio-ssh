@@ -11,9 +11,10 @@ export default function Nav({ items, activeIndex }) {
     const displayLabel = (isSelected ? '✦ ' : '  ') + item.label;
     return h(
       Text,
-      { key: item.value, color: isSelected ? 'cyanBright' : 'white', bold: isSelected },
+      { key: item.value, color: isSelected ? '#E0533C' : 'white', bold: isSelected },
       displayLabel + spacing
     );
+
   });
 
   return h(

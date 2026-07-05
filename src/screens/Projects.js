@@ -125,15 +125,15 @@ export default function Projects({ onBack }) {
   if (activeProject) {
     return h(
       Box, { flexDirection: 'column', padding: 1, width: 55 },
-      h(Text, { bold: true, color: 'cyanBright' }, 'Creations\n──────────────────'),
+      h(Text, { bold: true, color: '#E0533C' }, 'Creations\n──────────────────'),
       h(Box, { marginTop: 1, flexDirection: 'column' },
         h(Text, { bold: true }, activeProject.name),
         h(Box, { marginTop: 1 },
           h(Text, null, wordWrap(cleanText(activeProject.longDesc), 53))
         ),
         h(Box, { marginTop: 1, flexDirection: 'column' },
-          h(Text, { color: 'cyanBright' }, 'View \u2192 ' + formatUrl(activeProject.viewUrl)),
-          activeProject.githubUrl ? h(Text, { color: 'cyanBright' }, 'Code \u2192 ' + formatUrl(activeProject.githubUrl)) : null
+          h(Text, { color: '#E0533C' }, 'View \u2192 ' + formatUrl(activeProject.viewUrl)),
+          activeProject.githubUrl ? h(Text, { color: '#E0533C' }, 'Code \u2192 ' + formatUrl(activeProject.githubUrl)) : null
         )
       ),
       h(Box, { marginTop: 2 },
@@ -144,7 +144,7 @@ export default function Projects({ onBack }) {
 
   // Render list of projects grouped by sections
   const elements = [];
-  elements.push(h(Text, { bold: true, color: 'cyanBright', key: 'title' }, 'Creations\n──────────────────'));
+  elements.push(h(Text, { bold: true, color: '#E0533C', key: 'title' }, 'Creations\n──────────────────'));
 
   SECTIONS.forEach((section, sIdx) => {
     elements.push(
@@ -157,13 +157,14 @@ export default function Projects({ onBack }) {
       const isSelected = ALL_PROJECTS[selectedIndex].id === project.id;
       elements.push(
         h(Box, { key: project.id, marginTop: 0 },
-          h(Text, { color: isSelected ? 'cyanBright' : 'white', bold: isSelected },
+          h(Text, { color: isSelected ? '#E0533C' : 'white', bold: isSelected },
             wrapTitle(project.name, isSelected, 53)
           )
         )
       );
     });
   });
+
 
 
   elements.push(

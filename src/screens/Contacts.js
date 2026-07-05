@@ -17,8 +17,8 @@ export default function Contacts({ onBack }) {
   });
 
   return h(
-    Box, { flexDirection: 'column', padding: 1, width: 80 },
-    h(Text, { bold: true, color: 'cyanBright' }, 'Contacts\n'),
+    Box, { flexDirection: 'column', padding: 1, width: 55 },
+    h(Text, { bold: true, color: '#E0533C' }, 'Contacts\n──────────────────'),
     ...LINKS.map((l, i) =>
       h(Box, { key: i, flexDirection: 'row', marginBottom: 0 },
         h(Text, { bold: true }, l.label.padEnd(14)),
@@ -26,8 +26,9 @@ export default function Contacts({ onBack }) {
       )
     ),
     h(Box, { marginTop: 1 },
-      h(Text, { dimColor: true }, '[esc / b to go back]'),
+      h(Text, { dimColor: true }, '[esc] back'),
     ),
   );
 }
+
 

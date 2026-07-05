@@ -44,7 +44,8 @@ export default function Resume({ onBack }) {
 
   return h(
     Box, { flexDirection: 'column', padding: 1, width: 55 },
-    h(Text, { bold: true, color: 'cyanBright' }, 'Resume\n──────────────────'),
+    h(Text, { bold: true, color: '#E0533C' }, 'Resume\n──────────────────'),
+
     h(Box, { marginTop: 1, flexDirection: 'column' },
       h(Text, { bold: true }, 'Education'),
       h(Text, null, 'Rajiv Gandhi College, Vashi'),

@@ -67,7 +67,8 @@ export default function Home({ onNavigate }) {
       ),
       // right column: banner + bio
       h(Box, { flexDirection: 'column', marginLeft: 2, width: 60 },
-        h(Text, { color: 'cyanBright' }, banner),
+        h(Text, { color: '#E0533C' }, banner),
+
         
         // Paragraph 1
         h(Box, { marginTop: 1 },
