@@ -7,8 +7,10 @@
 //   node server.js               (starts on 0.0.0.0:2222)
 //   PORT=2222 node server.js     (override port)
 
+import './env.js';
 import ssh2 from 'ssh2';
 import fs from 'fs';
+
 import React from 'react';
 import { render } from 'ink';
 import App from './src/App.js';
