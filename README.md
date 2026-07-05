@@ -84,3 +84,11 @@ but there's nothing to exploit behind it - `exec`/`sftp` are rejected in
 - `client.on('authentication', ctx => ctx.accept())` intentionally accepts
   any connection with no real auth check - this app has no shell, no file
   access, and no state, so there's nothing to protect.
+
+
+
+
+
+  cd /opt/portfolio-ssh
+git pull
+sudo systemctl restart portfolio-ssh
