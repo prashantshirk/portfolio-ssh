@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useApp } from 'ink';
+import { useInput } from 'ink';
 import Home from './screens/Home.js';
 import Projects from './screens/Projects.js';
 import Reflections from './screens/Reflections.js';
@@ -15,15 +15,20 @@ const SCREENS = {
   contacts: Contacts,
 };
 
-export default function App() {
+export default function App({ onQuit }) {
   const [screen, setScreen] = useState('home');
-  const { exit } = useApp();
+
+  useInput((input, key) => {
+    if (key.ctrl && input === 'c') {
+      onQuit();
+    }
+  });
 
   const goBack = () => setScreen('home');
 
   const handleNavigate = (value) => {
     if (value === 'quit') {
-      exit();
+      onQuit();
       return;
     }
     setScreen(value);
@@ -36,3 +41,4 @@ export default function App() {
   const Screen = SCREENS[screen];
   return h(Screen, { onBack: goBack });
 }
+

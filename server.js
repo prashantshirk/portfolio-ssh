@@ -70,11 +70,20 @@ const server = new Server(
             return originalWrite.call(this, data, encoding, cb);
           };
 
-          const { unmount } = render(React.createElement(App), {
-            stdout: stream,
-            stdin: stream,
-            exitOnCtrlC: true,
-          });
+          const { unmount } = render(
+            React.createElement(App, {
+              onQuit: () => {
+                try { unmount(); } catch (_) {}
+                stream.end();
+              }
+            }),
+            {
+              stdout: stream,
+              stdin: stream,
+              exitOnCtrlC: false,
+            }
+          );
+
 
           stream.on('close', () => {
             try { unmount(); } catch (_) {}
