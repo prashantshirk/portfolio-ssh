@@ -1,0 +1,23 @@
+[Unit]
+Description=SSH portfolio TUI
+After=network.target
+
+[Service]
+User=sshportfolio
+Group=sshportfolio
+WorkingDirectory=/opt/portfolio-ssh
+Environment=PORT=2222
+Environment=HOST_KEY_PATH=/opt/portfolio-ssh/keys/host_key
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=2
+
+# hardening - this process should never need more than "listen + render text"
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadOnlyPaths=/opt/portfolio-ssh
+
+[Install]
+WantedBy=multi-user.target

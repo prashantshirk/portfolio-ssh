@@ -1,0 +1,22 @@
+{
+  "name": "portfolio-ssh",
+  "version": "1.0.0",
+  "description": "SSH-accessible terminal portfolio (ssh yourdomain.com)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "test-local": "node server.js --local",
+    "ascii:portrait": "node scripts/image-to-ascii.js",
+    "ascii:banner": "node scripts/generate-name-banner.js",
+    "keygen": "mkdir -p keys && ssh-keygen -t ed25519 -f keys/host_key -N ''"
+  },
+  "dependencies": {
+    "ink": "^4.4.1",
+    "ink-select-input": "^5.0.0",
+    "react": "^18.2.0",
+    "ssh2": "^1.15.0",
+    "figlet": "^1.7.0",
+    "asciify-image": "^0.1.4"
+  }
+}
