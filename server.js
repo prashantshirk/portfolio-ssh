@@ -57,6 +57,8 @@ const server = new Server(
           stream.setRawMode = () => {}; // ssh2 streams are already raw byte streams
           stream.ref = () => {};
           stream.unref = () => {};
+          stream.getColorDepth = () => 8; // force 256 color support in Chalk/Ink
+
 
           const originalWrite = stream.write;
           stream.write = function (data, encoding, cb) {
