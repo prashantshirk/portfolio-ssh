@@ -5,6 +5,7 @@ import Projects from './screens/Projects.js';
 import Reflections from './screens/Reflections.js';
 import Resume from './screens/Resume.js';
 import Contacts from './screens/Contacts.js';
+import Ask from './screens/Ask.js';
 
 const h = React.createElement;
 
@@ -13,6 +14,7 @@ const SCREENS = {
   reflections: Reflections,
   resume: Resume,
   contacts: Contacts,
+  ask: Ask,
 };
 
 const THEME_COLORS = [
@@ -25,7 +27,7 @@ const THEME_COLORS = [
   '#E91E63', // Pink
 ];
 
-export default function App({ onQuit }) {
+export default function App({ onQuit, rateLimiter, askAI, scopedContext, generalContext }) {
   const [screen, setScreen] = useState('home');
   const [themeColor, setThemeColor] = useState('#E0533C');
 
@@ -56,5 +58,5 @@ export default function App({ onQuit }) {
   }
 
   const Screen = SCREENS[screen];
-  return h(Screen, { onBack: goBack, themeColor });
+  return h(Screen, { onBack: goBack, themeColor, rateLimiter, askAI, scopedContext, generalContext });
 }

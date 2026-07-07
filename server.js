@@ -14,6 +14,8 @@ import fs from 'fs';
 import React from 'react';
 import { render } from 'ink';
 import App from './src/App.js';
+import { createRateLimiter } from './src/lib/sessionRateLimiter.js';
+import { askAI, GENERAL_CONTEXT, SCOPED_CONTEXT } from './src/lib/aiClient.js';
 
 const { Server } = ssh2;
 
@@ -87,12 +89,18 @@ const server = new Server(
             return originalWrite.call(this, data, encoding, cb);
           };
 
+          const rateLimiter = createRateLimiter();
+
           const { unmount } = render(
             React.createElement(App, {
               onQuit: () => {
                 try { unmount(); } catch (_) {}
                 stream.end();
-              }
+              },
+              rateLimiter,
+              askAI,
+              scopedContext: SCOPED_CONTEXT,
+              generalContext: GENERAL_CONTEXT
             }),
             {
               stdout: stream,

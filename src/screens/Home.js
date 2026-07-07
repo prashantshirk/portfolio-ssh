@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { label: 'Reflections', value: 'reflections' },
   { label: 'Resume', value: 'resume' },
   { label: 'Contacts', value: 'contacts' },
+  { label: 'Ask', value: 'ask' },
 ];
 
 const wordWrap = (text, maxLength) => {
