@@ -41,8 +41,7 @@ const wordWrap = (text, maxLength) => {
   return lines.join('\n');
 };
 
-export default function Home({ onNavigate }) {
-
+export default function Home({ onNavigate, themeColor = '#E0533C' }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   useInput((input, key) => {
@@ -67,9 +66,8 @@ export default function Home({ onNavigate }) {
       ),
       // right column: banner + bio
       h(Box, { flexDirection: 'column', marginLeft: 2, width: 60 },
-        h(Text, { color: '#E0533C' }, banner),
+        h(Text, { color: themeColor }, banner),
 
-        
         // Paragraph 1
         h(Box, { marginTop: 1 },
           h(Text, null, wordWrap('is a developer & builder on the internet, building useful & cool products, documenting projects & exploring how technology shapes our future.', 58))
@@ -89,15 +87,14 @@ export default function Home({ onNavigate }) {
         // Paragraph 4 + Nav
         h(Box, { marginTop: 1, flexDirection: 'column' },
           h(Text, null, wordWrap('Explore the directories below to learn more \u2193', 58)),
-          h(Nav, { items: NAV_ITEMS, activeIndex: selectedIndex })
+          h(Nav, { items: NAV_ITEMS, activeIndex: selectedIndex, themeColor })
         )
       ),
     ),
     h(Box, { marginTop: 1 },
-      h(Text, { dimColor: true }, '[← → to select · enter to open · q to quit]')
+      h(Text, { dimColor: true }, '[← → to select · enter to open · '),
+      h(Text, { color: themeColor, bold: true }, 't'),
+      h(Text, { dimColor: true }, ' to change theme · q to quit]')
     ),
   );
 }
-
-
-

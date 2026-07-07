@@ -15,12 +15,29 @@ const SCREENS = {
   contacts: Contacts,
 };
 
+const THEME_COLORS = [
+  '#E0533C', // Orange (Original)
+  '#3498DB', // Blue
+  '#2ECC71', // Green
+  '#9B59B6', // Purple
+  '#F1C40F', // Yellow
+  '#1ABC9C', // Teal
+  '#E91E63', // Pink
+];
+
 export default function App({ onQuit }) {
   const [screen, setScreen] = useState('home');
+  const [themeColor, setThemeColor] = useState('#E0533C');
 
   useInput((input, key) => {
     if (key.ctrl && input === 'c') {
       onQuit();
+    }
+    if (input === 't') {
+      setThemeColor((prev) => {
+        const idx = THEME_COLORS.indexOf(prev);
+        return THEME_COLORS[(idx + 1) % THEME_COLORS.length];
+      });
     }
   });
 
@@ -35,10 +52,9 @@ export default function App({ onQuit }) {
   };
 
   if (screen === 'home') {
-    return h(Home, { onNavigate: handleNavigate });
+    return h(Home, { onNavigate: handleNavigate, themeColor });
   }
 
   const Screen = SCREENS[screen];
-  return h(Screen, { onBack: goBack });
+  return h(Screen, { onBack: goBack, themeColor });
 }
-

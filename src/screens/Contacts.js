@@ -11,14 +11,14 @@ const LINKS = [
   { label: 'LinkedIn', value: 'https://www.linkedin.com/in/prashantshirkee' },
 ];
 
-export default function Contacts({ onBack }) {
+export default function Contacts({ onBack, themeColor = '#E0533C' }) {
   useInput((input, key) => {
     if (key.escape || input === 'b' || input === 'q') onBack();
   });
 
   return h(
     Box, { flexDirection: 'column', padding: 1, width: 55 },
-    h(Text, { bold: true, color: '#E0533C' }, 'Contacts\n──────────────────'),
+    h(Text, { bold: true, color: themeColor }, 'Contacts\n──────────────────'),
     ...LINKS.map((l, i) =>
       h(Box, { key: i, flexDirection: 'row', marginBottom: 0 },
         h(Text, { bold: true }, l.label.padEnd(14)),

@@ -104,7 +104,7 @@ const wrapTitle = (title, isSelected, maxLength) => {
   return indentedLines.join('\n');
 };
 
-export default function Reflections({ onBack }) {
+export default function Reflections({ onBack, themeColor = '#E0533C' }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeItem, setActiveItem] = useState(null);
 
@@ -129,14 +129,14 @@ export default function Reflections({ onBack }) {
   if (activeItem) {
     return h(
       Box, { flexDirection: 'column', padding: 1, width: 55 },
-      h(Text, { bold: true, color: '#E0533C' }, 'Reflections\n──────────────────'),
+      h(Text, { bold: true, color: themeColor }, 'Reflections\n──────────────────'),
       h(Box, { marginTop: 1, flexDirection: 'column' },
         h(Text, { bold: true }, activeItem.title),
         h(Box, { marginTop: 1 },
           h(Text, null, wordWrap(cleanText(activeItem.body), 53))
         ),
         h(Box, { marginTop: 1 },
-          h(Text, { color: '#E0533C' }, 'Read \u2192 ' + formatUrl(activeItem.readUrl))
+          h(Text, { color: themeColor }, 'Read \u2192 ' + formatUrl(activeItem.readUrl))
         )
       ),
       h(Box, { marginTop: 2 },
@@ -147,7 +147,7 @@ export default function Reflections({ onBack }) {
 
   // Render list of reflections grouped by sections
   const elements = [];
-  elements.push(h(Text, { bold: true, color: '#E0533C', key: 'title' }, 'Reflections\n──────────────────'));
+  elements.push(h(Text, { bold: true, color: themeColor, key: 'title' }, 'Reflections\n──────────────────'));
 
   SECTIONS.forEach((section, sIdx) => {
     elements.push(
@@ -160,7 +160,7 @@ export default function Reflections({ onBack }) {
       const isSelected = ALL_ITEMS[selectedIndex].id === item.id;
       elements.push(
         h(Box, { key: item.id, marginTop: 0 },
-          h(Text, { color: isSelected ? '#E0533C' : 'white', bold: isSelected },
+          h(Text, { color: isSelected ? themeColor : 'white', bold: isSelected },
             wrapTitle(item.title, isSelected, 53)
           )
         )

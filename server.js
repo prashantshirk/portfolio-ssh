@@ -26,6 +26,15 @@ if (!fs.existsSync(HOST_KEY_PATH)) {
   process.exit(1);
 }
 
+function getTerminalColorDepth(term) {
+  if (!term || term === 'dumb') return 1; // monochrome / basic
+  if (term === 'vt100' || term === 'xterm' || term === 'screen' || term === 'linux') return 4; // 16 colors
+  if (term.includes('256')) return 8; // 256 colors
+  if (term.includes('truecolor') || term.includes('direct')) return 24; // Truecolor
+  if (term.includes('color')) return 4; // 16 colors
+  return 4; // default safety fallback (16 colors)
+}
+
 const server = new Server(
   { hostKeys: [fs.readFileSync(HOST_KEY_PATH)] },
   (client) => {
@@ -59,7 +68,11 @@ const server = new Server(
           stream.setRawMode = () => {}; // ssh2 streams are already raw byte streams
           stream.ref = () => {};
           stream.unref = () => {};
-          stream.getColorDepth = () => 8; // force 256 color support in Chalk/Ink
+          
+          // Dynamically detect terminal color depth based on client's TERM
+          const termVal = ptyInfo?.term || 'xterm';
+          const detectedDepth = getTerminalColorDepth(termVal);
+          stream.getColorDepth = () => detectedDepth;
 
 
           const originalWrite = stream.write;
