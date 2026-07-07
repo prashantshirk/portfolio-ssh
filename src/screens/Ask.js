@@ -11,7 +11,7 @@ const sanitizeText = (str) => {
   return str.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
 };
 
-export default function Ask({ onBack, askAI, scopedContext, generalContext, rateLimiter, themeColor = '#E0533C' }) {
+export default function Ask({ onBack, askAI, scopedContext, generalContext, rateLimiter, onBypassUnlocked, themeColor = '#E0533C' }) {
   const [query, setQuery] = useState('');
   const [history, setHistory] = useState([]);
   const [isThinking, setIsThinking] = useState(false);
@@ -34,6 +34,7 @@ export default function Ask({ onBack, askAI, scopedContext, generalContext, rate
 
     // 1. Check bypass code
     if (rateLimiter.tryBypass(inputVal)) {
+      onBypassUnlocked();
       setStatusMsg('Unlocked - ask me anything now');
       setStatusColor('green');
       return;

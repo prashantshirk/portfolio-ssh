@@ -35,13 +35,15 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
     if (key.ctrl && input === 'c') {
       onQuit();
     }
-    if (input === 't') {
+    if (input === 't' && screen !== 'ask') {
       setThemeColor((prev) => {
         const idx = THEME_COLORS.indexOf(prev);
         return THEME_COLORS[(idx + 1) % THEME_COLORS.length];
       });
     }
   });
+
+  const onBypassUnlocked = () => setThemeColor('#3498DB');
 
   const goBack = () => setScreen('home');
 
@@ -58,5 +60,5 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
   }
 
   const Screen = SCREENS[screen];
-  return h(Screen, { onBack: goBack, themeColor, rateLimiter, askAI, scopedContext, generalContext });
+  return h(Screen, { onBack: goBack, themeColor, rateLimiter, askAI, scopedContext, generalContext, onBypassUnlocked });
 }
