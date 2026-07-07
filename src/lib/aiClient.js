@@ -18,7 +18,7 @@ Instructions:
 - If a question is related to Prashant but the answer is not found in this biography, say honestly that you do not have information on that topic instead of making up facts.`;
 
 export const GENERAL_CONTEXT =
-`You are a helpful, general-purpose assistant. Answer the user's question directly and concisely - 2-4 sentences, plain text only, no markdown, since this renders in a terminal.`;
+`You are a helpful, general-purpose assistant. Answer the user's question directly. Follow any length or format instructions the user gives explicitly (e.g. word counts, lists, stories) - otherwise use your judgment on length. Respond in plain text only, no markdown formatting, since this renders in a terminal.`;
 
 /**
  * Sends a question with bio context to Gemini API with fallback to Groq API.
