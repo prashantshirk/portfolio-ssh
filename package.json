@@ -12,6 +12,7 @@
     "keygen": "mkdir -p keys && ssh-keygen -t ed25519 -f keys/host_key -N ''"
   },
   "dependencies": {
+    "ascii-magic-art": "^1.1.0",
     "asciify-image": "^0.1.4",
     "figlet": "^1.7.0",
     "ink": "^4.4.1",

@@ -54,6 +54,14 @@ const formatUrl = (url) => {
   return url.replace(/^https?:\/\//, '').replace(/\/$/, '');
 };
 
+const formatLink = (label, url, maxWidth) => {
+  const prefix = label + ' → ';
+  const value = formatUrl(url);
+  const chunkWidth = Math.max(8, maxWidth - prefix.length);
+  const chunks = value.match(new RegExp('.{1,' + chunkWidth + '}', 'g')) || [''];
+  return prefix + chunks[0] + chunks.slice(1).map((chunk) => '\n  ' + chunk).join('');
+};
+
 const cleanText = (str) => {
   if (!str) return '';
   return str.replace(/\s+/g, ' ').trim();
@@ -86,27 +94,29 @@ const wordWrap = (text, maxLength) => {
 };
 
 const wrapTitle = (title, isSelected, maxLength) => {
-  const prefix = isSelected ? '  ✦ ' : '    ';
-  const firstLineMax = maxLength - 4;
+  const prefix = isSelected ? '  ' : '  ';
+  const firstLineMax = maxLength - 2;
   const wrappedText = wordWrap(title, firstLineMax);
   const lines = wrappedText.split('\n');
   const indentedLines = lines.map((line, idx) => {
     if (idx === 0) {
       return prefix + line;
     } else {
-      return '    ' + line;
+        return '  ' + line;
     }
   });
   return indentedLines.join('\n');
 };
 
-export default function Projects({ onBack, themeColor = '#E0533C' }) {
+export default function Projects({ onBack, themeColor = '#E0533C', terminalWidth = 80 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeProject, setActiveProject] = useState(null);
+  const width = Math.max(20, Math.min(55, terminalWidth - 2));
+  const textWidth = width - 2;
 
   useInput((input, key) => {
     if (activeProject) {
-      if (key.escape || input === 'b' || input === 'q') {
+      if (key.escape || input === 'b') {
         setActiveProject(null);
       }
     } else {
@@ -116,7 +126,7 @@ export default function Projects({ onBack, themeColor = '#E0533C' }) {
         setSelectedIndex((prev) => (prev + 1) % ALL_PROJECTS.length);
       } else if (key.return) {
         setActiveProject(ALL_PROJECTS[selectedIndex]);
-      } else if (key.escape || input === 'b' || input === 'q') {
+      } else if (key.escape || input === 'b') {
         onBack();
       }
     }
@@ -124,16 +134,16 @@ export default function Projects({ onBack, themeColor = '#E0533C' }) {
 
   if (activeProject) {
     return h(
-      Box, { flexDirection: 'column', padding: 1, width: 55 },
-      h(Text, { bold: true, color: themeColor }, 'Creations\n──────────────────'),
+      Box, { flexDirection: 'column', padding: 1, width },
+      h(Text, { bold: true, color: themeColor }, 'Projects'),
       h(Box, { marginTop: 1, flexDirection: 'column' },
         h(Text, { bold: true }, activeProject.name),
         h(Box, { marginTop: 1 },
-          h(Text, null, wordWrap(cleanText(activeProject.longDesc), 53))
+          h(Text, null, wordWrap(cleanText(activeProject.longDesc), textWidth))
         ),
         h(Box, { marginTop: 1, flexDirection: 'column' },
-          h(Text, { color: themeColor }, 'View \u2192 ' + formatUrl(activeProject.viewUrl)),
-          activeProject.githubUrl ? h(Text, { color: themeColor }, 'Code \u2192 ' + formatUrl(activeProject.githubUrl)) : null
+          h(Text, { color: themeColor }, formatLink('View', activeProject.viewUrl, textWidth)),
+          activeProject.githubUrl ? h(Text, { color: themeColor }, formatLink('Code', activeProject.githubUrl, textWidth)) : null
         )
       ),
       h(Box, { marginTop: 2 },
@@ -144,7 +154,7 @@ export default function Projects({ onBack, themeColor = '#E0533C' }) {
 
   // Render list of projects grouped by sections
   const elements = [];
-  elements.push(h(Text, { bold: true, color: themeColor, key: 'title' }, 'Creations\n──────────────────'));
+  elements.push(h(Text, { bold: true, color: themeColor, key: 'title' }, 'Projects'));
 
   SECTIONS.forEach((section, sIdx) => {
     elements.push(
@@ -158,7 +168,7 @@ export default function Projects({ onBack, themeColor = '#E0533C' }) {
       elements.push(
         h(Box, { key: project.id, marginTop: 0 },
           h(Text, { color: isSelected ? themeColor : 'white', bold: isSelected },
-            wrapTitle(project.name, isSelected, 53)
+            wrapTitle(project.name, isSelected, textWidth)
           )
         )
       );
@@ -174,7 +184,7 @@ export default function Projects({ onBack, themeColor = '#E0533C' }) {
   );
 
   return h(
-    Box, { flexDirection: 'column', padding: 1, width: 55 },
+    Box, { flexDirection: 'column', padding: 1, width },
     ...elements
   );
 }

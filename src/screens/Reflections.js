@@ -58,6 +58,14 @@ const formatUrl = (url) => {
   return url.replace(/^https?:\/\//, '').replace(/\/$/, '');
 };
 
+const formatLink = (label, url, maxWidth) => {
+  const prefix = label + ' → ';
+  const value = formatUrl(url);
+  const chunkWidth = Math.max(8, maxWidth - prefix.length);
+  const chunks = value.match(new RegExp('.{1,' + chunkWidth + '}', 'g')) || [''];
+  return prefix + chunks[0] + chunks.slice(1).map((chunk) => '\n  ' + chunk).join('');
+};
+
 const cleanText = (str) => {
   if (!str) return '';
   return str.replace(/\s+/g, ' ').trim();
@@ -104,9 +112,11 @@ const wrapTitle = (title, isSelected, maxLength) => {
   return indentedLines.join('\n');
 };
 
-export default function Reflections({ onBack, themeColor = '#E0533C' }) {
+export default function Reflections({ onBack, themeColor = '#E0533C', terminalWidth = 80 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeItem, setActiveItem] = useState(null);
+  const width = Math.max(20, Math.min(55, terminalWidth - 2));
+  const textWidth = width - 2;
 
   useInput((input, key) => {
     if (activeItem) {
@@ -128,15 +138,15 @@ export default function Reflections({ onBack, themeColor = '#E0533C' }) {
 
   if (activeItem) {
     return h(
-      Box, { flexDirection: 'column', padding: 1, width: 55 },
+      Box, { flexDirection: 'column', padding: 1, width },
       h(Text, { bold: true, color: themeColor }, 'Reflections\n──────────────────'),
       h(Box, { marginTop: 1, flexDirection: 'column' },
         h(Text, { bold: true }, activeItem.title),
         h(Box, { marginTop: 1 },
-          h(Text, null, wordWrap(cleanText(activeItem.body), 53))
+          h(Text, null, wordWrap(cleanText(activeItem.body), textWidth))
         ),
         h(Box, { marginTop: 1 },
-          h(Text, { color: themeColor }, 'Read \u2192 ' + formatUrl(activeItem.readUrl))
+          h(Text, { color: themeColor }, formatLink('Read', activeItem.readUrl, textWidth))
         )
       ),
       h(Box, { marginTop: 2 },
@@ -161,7 +171,7 @@ export default function Reflections({ onBack, themeColor = '#E0533C' }) {
       elements.push(
         h(Box, { key: item.id, marginTop: 0 },
           h(Text, { color: isSelected ? themeColor : 'white', bold: isSelected },
-            wrapTitle(item.title, isSelected, 53)
+            wrapTitle(item.title, isSelected, textWidth)
           )
         )
       );
@@ -176,7 +186,7 @@ export default function Reflections({ onBack, themeColor = '#E0533C' }) {
   );
 
   return h(
-    Box, { flexDirection: 'column', padding: 1, width: 55 },
+    Box, { flexDirection: 'column', padding: 1, width },
     ...elements
   );
 }

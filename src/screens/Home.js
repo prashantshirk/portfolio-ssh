@@ -1,101 +1,168 @@
-import React, { useState } from 'react';
-import { Box, Text, useInput } from 'ink';
-import fs from 'fs';
-import Nav from '../components/Nav.js';
+import React, { useEffect, useState } from 'react';
+import { Box, Text } from 'ink';
+import { Grid } from 'ascii-magic-art/lib/kit.js';
 
 const h = React.createElement;
+const ORANGE = '#FF5A00';
+const IVORY = '#F3EBDD';
+const ORANGE_KEY = 'o';
+const IVORY_KEY = 'i';
 
-const portrait = fs.readFileSync(new URL('../../ascii/portrait.txt', import.meta.url), 'utf8');
-const banner = fs.readFileSync(new URL('../../ascii/banner.txt', import.meta.url), 'utf8');
+function getTime(timeZone) {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const part = (type) => Number(parts.find((item) => item.type === type)?.value || 0);
+  return { hour: part('hour'), minute: part('minute'), second: part('second') };
+}
 
-const NAV_ITEMS = [
-  { label: 'Creations', value: 'projects' },
-  { label: 'Reflections', value: 'reflections' },
-  { label: 'Resume', value: 'resume' },
-  { label: 'Contacts', value: 'contacts' },
-  { label: 'Ask', value: 'ask' },
-];
+function makeClock(cols, rows, time) {
+  const grid = new Grid(cols, rows);
+  const cx = cols / 2 - 0.5;
+  const cy = rows / 2 - 0.5;
+  const radius = (cols - 2) / 2;
 
-const wordWrap = (text, maxLength) => {
-  const words = text.split(' ');
-  let lines = [];
-  let currentLine = '';
+  // ascii-magic-art's Grid.circle applies a 0.5 row aspect correction so
+  // the ring is circular in terminals with cells twice as tall as wide.
+  grid.circle(cx, cy, radius, '·', ORANGE_KEY, 0.5);
 
-  for (let i = 0; i < words.length; i++) {
-    const word = words[i];
-    if (!word) continue;
-    
-    if (currentLine.length + word.length + 1 <= maxLength) {
-      if (currentLine.length > 0) {
-        currentLine += ' ' + word;
-      } else {
-        currentLine = word;
-      }
-    } else {
-      lines.push(currentLine);
-      currentLine = word;
-    }
+  // Ivory hour markers and four cardinal numerals.
+  for (let mark = 0; mark < 12; mark += 1) {
+    const angle = (mark / 12) * Math.PI * 2;
+    grid.set(
+      Math.round(cx + Math.sin(angle) * radius * 0.84),
+      Math.round(cy - Math.cos(angle) * radius * 0.84 * 0.5),
+      '·',
+      IVORY_KEY,
+    );
   }
-  if (currentLine.length > 0) {
-    lines.push(currentLine);
-  }
-  return lines.join('\n');
-};
 
-export default function Home({ onNavigate, themeColor = '#E0533C' }) {
-  const [selectedIndex, setSelectedIndex] = useState(0);
-
-  useInput((input, key) => {
-    if (key.rightArrow) {
-      setSelectedIndex((prev) => (prev + 1) % NAV_ITEMS.length);
-    } else if (key.leftArrow) {
-      setSelectedIndex((prev) => (prev - 1 + NAV_ITEMS.length) % NAV_ITEMS.length);
-    } else if (key.return) {
-      onNavigate(NAV_ITEMS[selectedIndex].value);
-    } else if (input === 'q') {
-      onNavigate('quit');
-    }
-  });
-
-  return h(
-    Box, { flexDirection: 'column', padding: 1 },
-    h(
-      Box, { flexDirection: 'row' },
-      // left column: ascii portrait
-      h(Box, { flexDirection: 'column', width: 62 },
-        h(Text, { dimColor: true }, portrait)
-      ),
-      // right column: banner + bio
-      h(Box, { flexDirection: 'column', marginLeft: 2, width: 60 },
-        h(Text, { color: themeColor }, banner),
-
-        // Paragraph 1
-        h(Box, { marginTop: 1 },
-          h(Text, null, wordWrap('is a developer & builder on the internet, building useful & cool products, documenting projects & exploring how technology shapes our future.', 58))
-        ),
-        
-        // Paragraph 2 (Split with dim text)
-        h(Box, { marginTop: 1, flexDirection: 'column' },
-          h(Text, null, wordWrap('He is currently studying Information Technology at the University of Mumbai, focusing on software engineering & machine learning systems.', 58)),
-          h(Text, { dimColor: true }, wordWrap('Previously, Prashant built Brihanmumbai Fix to automate civic complaint pipelines, Sage to dashboard personal productivity, and self-hosted music services on Azure to explore system ops and protocols.', 58))
-        ),
-        
-        // Paragraph 3
-        h(Box, { marginTop: 1 },
-          h(Text, null, wordWrap('His work sits at the intersection of software engineering, AI, and human systems.', 58))
-        ),
-        
-        // Paragraph 4 + Nav
-        h(Box, { marginTop: 1, flexDirection: 'column' },
-          h(Text, null, wordWrap('Explore the directories below to learn more \u2193', 58)),
-          h(Nav, { items: NAV_ITEMS, activeIndex: selectedIndex, themeColor })
-        )
-      ),
-    ),
-    h(Box, { marginTop: 1 },
-      h(Text, { dimColor: true }, '[← → to select · enter to open · '),
-      h(Text, { color: themeColor, bold: true }, 't'),
-      h(Text, { dimColor: true }, ' to change theme · q to quit]')
-    ),
+  const minuteAngle = ((time.minute + time.second / 60) / 60) * Math.PI * 2;
+  const hourAngle = (((time.hour % 12) + time.minute / 60 + time.second / 3600) / 12) * Math.PI * 2;
+  const hand = (angle, length) => grid.line(
+    cx,
+    cy,
+    cx + Math.sin(angle) * radius * length,
+    cy - Math.cos(angle) * radius * length * 0.5,
+    '•',
+    IVORY_KEY,
   );
+  hand(hourAngle, 0.48);
+  hand(minuteAngle, 0.76);
+
+  grid.text(Math.round(cx - 1), Math.max(1, Math.round(cy - radius * 0.5 + 1.5)), '12', IVORY_KEY);
+  grid.text(Math.min(cols - 2, Math.round(cx + radius - 2)), Math.round(cy), '3', IVORY_KEY);
+  grid.text(Math.round(cx), Math.min(rows - 2, Math.round(cy + radius * 0.5 - 1)), '6', IVORY_KEY);
+  grid.text(Math.max(1, Math.round(cx - radius + 1)), Math.round(cy), '9', IVORY_KEY);
+  grid.set(Math.round(cx), Math.round(cy), '●', ORANGE_KEY);
+
+  const frame = grid.frame();
+  const lines = frame.text.split('\n');
+  const colors = frame.color.split('\n');
+  return lines.map((line, rowIndex) => {
+    const runs = [];
+    for (let column = 0; column < line.length; column += 1) {
+      const key = colors[rowIndex][column];
+      const color = key === ORANGE_KEY ? ORANGE : key === IVORY_KEY ? IVORY : undefined;
+      const previous = runs[runs.length - 1];
+      if (previous && previous.color === color) previous.text += line[column];
+      else runs.push({ text: line[column], color });
+    }
+    while (runs.length && runs[runs.length - 1].text.trim() === '') runs.pop();
+    return runs;
+  });
+}
+
+export default function Home({ terminalWidth = 80, terminalHeight = 24, timeZone = 'Asia/Kolkata' }) {
+  const [time, setTime] = useState(() => getTime(timeZone));
+  const [visibleChars, setVisibleChars] = useState(0);
+  const wide = terminalWidth >= 110 && terminalHeight >= 32;
+  const compact = terminalWidth < 70 || terminalHeight < 24;
+  const small = terminalWidth < 50 || terminalHeight < 20;
+  const clockCols = wide ? 27 : small ? 13 : compact ? 17 : 25;
+  const clockRows = wide ? 16 : small ? 9 : compact ? 11 : 15;
+  const width = Math.max(20, terminalWidth - 8);
+  const description = 'Developer studying Information Technology at the University of Mumbai, focused on software engineering and machine learning.';
+  const compactDescription = 'IT student · software developer.';
+  const second = 'I build useful software across civic tech, productivity, and self-hosted systems.';
+  const story = compact
+    ? ['Prashant Shirke', compactDescription, 'Mumbai, India']
+    : ['Prashant Shirke', description, second, 'Mumbai, India'];
+  const storyLength = story.reduce((total, segment) => total + segment.length, 0);
+  const infoWidth = Math.max(22, Math.min(48, width - clockCols - 6));
+  const wrap = (value, limit) => {
+    const lines = [];
+    let line = '';
+    for (const word of value.split(/\s+/)) {
+      if (line && line.length + word.length + 1 > limit) {
+        lines.push(line);
+        line = word;
+      } else line += `${line ? ' ' : ''}${word}`;
+    }
+    if (line) lines.push(line);
+    return lines.join('\n');
+  };
+
+  useEffect(() => {
+    setTime(getTime(timeZone));
+    const timer = setInterval(() => setTime(getTime(timeZone)), 1000);
+    return () => clearInterval(timer);
+  }, [timeZone]);
+
+  useEffect(() => {
+    setVisibleChars(0);
+    const timer = setInterval(() => {
+      setVisibleChars((count) => {
+        if (count >= storyLength) {
+          clearInterval(timer);
+          return count;
+        }
+        return count + 1;
+      });
+    }, 24);
+    return () => clearInterval(timer);
+  }, [storyLength]);
+
+  const clock = makeClock(clockCols, clockRows, time);
+  const clockView = h(Box, { flexDirection: 'column', alignItems: 'center', flexShrink: 0 },
+    ...clock.map((row, index) => h(Text, { key: `clock-${index}` },
+      ...row.map((run, runIndex) => h(Text, { key: `${index}-${runIndex}`, color: run.color }, run.text)))));
+
+  let charsBeforeSegment = 0;
+  const segment = (index) => {
+    const content = story[index];
+    const available = Math.max(0, Math.min(content.length, visibleChars - charsBeforeSegment));
+    charsBeforeSegment += content.length;
+    return available ? content.slice(0, available) : '';
+  };
+  const name = segment(0);
+  const intro = segment(1);
+  const work = compact ? '' : segment(2);
+  const location = segment(compact ? 2 : 3);
+
+  const info = h(Box, {
+    flexDirection: 'column',
+    width: compact ? Math.min(width, 48) : infoWidth,
+    marginTop: compact ? 1 : 0,
+    justifyContent: 'center',
+  },
+    name ? h(Text, { color: IVORY, bold: true }, name) : null,
+    intro ? h(Box, { marginTop: 1 }, h(Text, { color: '#D1CBC2' }, wrap(intro, compact ? Math.max(18, width - 2) : infoWidth))) : null,
+    work ? h(Box, { marginTop: 1 }, h(Text, { color: '#AAA39A' }, wrap(work, infoWidth))) : null,
+    location ? h(Box, { marginTop: 1 }, h(Text, { color: '#77736F' }, location)) : null);
+
+  return h(Box, {
+    width,
+    height: Math.max(6, terminalHeight - 5),
+    flexDirection: compact ? 'column' : 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    columnGap: 4,
+    overflow: 'hidden',
+  }, clockView, info);
 }

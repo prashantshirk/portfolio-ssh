@@ -1,64 +1,102 @@
-import React, { useState } from 'react';
-import { useInput } from 'ink';
+import React, { useEffect, useState } from 'react';
+import { Box, Text, useInput } from 'ink';
+import Nav from './components/Nav.js';
+import LoadingScreen from './components/LoadingScreen.js';
 import Home from './screens/Home.js';
 import Projects from './screens/Projects.js';
-import Reflections from './screens/Reflections.js';
-import Resume from './screens/Resume.js';
 import Contacts from './screens/Contacts.js';
 import Ask from './screens/Ask.js';
+import useTerminalSize from './lib/useTerminalSize.js';
+import { lookupVisitorTimeZone } from './lib/visitorTimeZone.js';
 
 const h = React.createElement;
-
-const SCREENS = {
-  projects: Projects,
-  reflections: Reflections,
-  resume: Resume,
-  contacts: Contacts,
-  ask: Ask,
-};
-
-const THEME_COLORS = [
-  '#E0533C', // Orange (Original)
-  '#3498DB', // Blue
-  '#2ECC71', // Green
-  '#9B59B6', // Purple
-  '#F1C40F', // Yellow
-  '#1ABC9C', // Teal
-  '#E91E63', // Pink
+const NAV_ITEMS = [
+  { label: 'About', value: 'about' },
+  { label: 'Links', value: 'links' },
+  { label: 'Projects', value: 'projects' },
+  { label: 'Ask', value: 'ask' },
 ];
+const THEME_COLORS = ['#FF4F00', '#3498DB', '#2ECC71', '#9B59B6', '#F1C40F', '#1ABC9C', '#E91E63'];
 
-export default function App({ onQuit, rateLimiter, askAI, scopedContext, generalContext }) {
-  const [screen, setScreen] = useState('home');
-  const [themeColor, setThemeColor] = useState('#E0533C');
+export default function App({ onQuit, rateLimiter, askAI, scopedContext, generalContext, clientIP }) {
+  const [screen, setScreen] = useState('about');
+  const [themeColor, setThemeColor] = useState(THEME_COLORS[0]);
+  const [loading, setLoading] = useState(true);
+  const [constructionFrame, setConstructionFrame] = useState(0);
+  const [timeZone, setTimeZone] = useState('Asia/Kolkata');
+  const { width, height } = useTerminalSize();
+
+  useEffect(() => {
+    const timer = setTimeout(() => setLoading(false), 720);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    let active = true;
+    lookupVisitorTimeZone(clientIP).then((zone) => {
+      if (active && zone) setTimeZone(zone);
+    });
+    return () => { active = false; };
+  }, [clientIP]);
+  useEffect(() => {
+    const timer = setInterval(() => setConstructionFrame((frame) => (frame + 1) % 4), 320);
+    return () => clearInterval(timer);
+  }, []);
 
   useInput((input, key) => {
-    if (key.ctrl && input === 'c') {
-      onQuit();
-    }
-    if (input === 't' && screen !== 'ask') {
-      setThemeColor((prev) => {
-        const idx = THEME_COLORS.indexOf(prev);
-        return THEME_COLORS[(idx + 1) % THEME_COLORS.length];
-      });
-    }
-  });
-
-  const onBypassUnlocked = () => setThemeColor('#3498DB');
-
-  const goBack = () => setScreen('home');
-
-  const handleNavigate = (value) => {
-    if (value === 'quit') {
+    if ((key.ctrl && input === 'c') || (input === 'q' && screen !== 'ask')) {
       onQuit();
       return;
     }
-    setScreen(value);
+    if (input === 't' && screen !== 'ask') {
+      setThemeColor((prev) => THEME_COLORS[(THEME_COLORS.indexOf(prev) + 1) % THEME_COLORS.length]);
+    }
+    if (key.leftArrow || key.rightArrow || (screen === 'ask' && (key.upArrow || key.downArrow))) {
+      const current = Math.max(0, NAV_ITEMS.findIndex((item) => item.value === screen));
+      const forward = key.rightArrow || key.downArrow;
+      const next = (current + (forward ? 1 : -1) + NAV_ITEMS.length) % NAV_ITEMS.length;
+      setScreen(NAV_ITEMS[next].value);
+    }
+    if (key.escape || key.backspace) setScreen('about');
+  });
+
+  const handleNavigate = (value) => value === 'quit' ? onQuit() : setScreen(value);
+  const onBypassUnlocked = () => setThemeColor('#3498DB');
+  const screenProps = {
+    onNavigate: handleNavigate,
+    onBack: () => setScreen('about'),
+    themeColor,
+    terminalWidth: width,
+    terminalHeight: height,
+    rateLimiter,
+    askAI,
+    scopedContext,
+    generalContext,
+    onBypassUnlocked,
+    timeZone,
   };
+  const content = screen === 'about'
+    ? h(Home, screenProps)
+    : screen === 'links'
+      ? h(Contacts, screenProps)
+      : screen === 'projects'
+        ? h(Projects, screenProps)
+        : h(Ask, screenProps);
 
-  if (screen === 'home') {
-    return h(Home, { onNavigate: handleNavigate, themeColor });
-  }
+  if (loading) return h(Box, { width, height, padding: 1, flexDirection: 'column', overflow: 'hidden' },
+    h(LoadingScreen, { width: Math.max(20, width - 2), height: Math.max(8, height - 2), themeColor }));
 
-  const Screen = SCREENS[screen];
-  return h(Screen, { onBack: goBack, themeColor, rateLimiter, askAI, scopedContext, generalContext, onBypassUnlocked });
+  const activeIndex = Math.max(0, NAV_ITEMS.findIndex((item) => item.value === screen));
+  return h(Box, { width, height, paddingX: 1, paddingY: 0, flexDirection: 'column', overflow: 'hidden' },
+    h(Nav, { items: NAV_ITEMS, activeIndex, themeColor, width: Math.max(20, width - 2), constructionFrame }),
+    h(Box, { width: Math.max(20, width - 2), flexDirection: 'column', flexGrow: 1, overflow: 'hidden', justifyContent: 'center', alignItems: 'center' }, content),
+    h(Box, { width: Math.max(20, width - 2), flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
+      h(Box, { flexGrow: 1 }, h(Text, { color: '#77736F' }, 'v3.0.0')),
+      width >= 54 ? h(Box, { flexDirection: 'row', justifyContent: 'center' },
+        h(Text, { color: themeColor, bold: true }, '←→'),
+        h(Text, { color: '#77736F' }, ' navigate   '),
+        h(Text, { color: themeColor, bold: true }, 't'),
+        h(Text, { color: '#77736F' }, ' theme   '),
+        h(Text, { color: themeColor, bold: true }, 'q'),
+        h(Text, { color: '#77736F' }, ' quit')) : null,
+      h(Box, { flexGrow: 1, justifyContent: 'flex-end' })));
 }

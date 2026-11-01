@@ -45,6 +45,8 @@ const server = new Server(
       client.on('session', (accept) => {
         const session = accept();
         let ptyInfo = null;
+        let leaveAlternateScreen = () => {};
+        session.on('close', () => leaveAlternateScreen());
         session.on('pty', (accept, reject, info) => {
           ptyInfo = info;
           accept && accept();
@@ -52,7 +54,9 @@ const server = new Server(
 
         session.on('window-change', (accept, reject, info) => {
           if (streamRef) {
-            streamRef.rows = info.rows;
+            // Keep Ink's full-screen buffer one row taller than the visible PTY
+            // so its renderer can update the screen without clearing it.
+            streamRef.rows = info.rows + 1;
             streamRef.columns = info.cols;
             streamRef.emit('resize');
           }
@@ -64,7 +68,7 @@ const server = new Server(
         session.on('shell', (accept) => {
           const stream = accept();
           streamRef = stream;
-          stream.rows = ptyInfo?.rows || 30;
+          stream.rows = (ptyInfo?.rows || 30) + 1;
           stream.columns = ptyInfo?.cols || 100;
           stream.isTTY = true;
           stream.setRawMode = () => {}; // ssh2 streams are already raw byte streams
@@ -89,18 +93,28 @@ const server = new Server(
             return originalWrite.call(this, data, encoding, cb);
           };
 
+          stream.write('\x1b[?1049h\x1b[2J\x1b[H');
+          let alternateScreen = true;
+          leaveAlternateScreen = () => {
+            if (!alternateScreen) return;
+            alternateScreen = false;
+            try { stream.write('\x1b[?1049l'); } catch (_) {}
+          };
+
           const rateLimiter = createRateLimiter();
 
           const { unmount } = render(
             React.createElement(App, {
               onQuit: () => {
                 try { unmount(); } catch (_) {}
+                leaveAlternateScreen();
                 stream.end();
               },
               rateLimiter,
               askAI,
               scopedContext: SCOPED_CONTEXT,
-              generalContext: GENERAL_CONTEXT
+              generalContext: GENERAL_CONTEXT,
+              clientIP: client._sock?.remoteAddress || ''
             }),
             {
               stdout: stream,

@@ -1,34 +1,21 @@
 import React from 'react';
-import { Box, Text, useInput } from 'ink';
+import { Box, Text } from 'ink';
 
 const h = React.createElement;
-
 const LINKS = [
-  { label: 'Website', value: 'https://prashantshirke.me' },
+  { label: 'Website', value: 'prashantshirke.me' },
   { label: 'Email', value: 'prashant@prashantshirke.me' },
-  { label: 'GitHub', value: 'https://github.com/prashantshirk' },
-  { label: 'Server status', value: 'https://prashantshirke.me/server' },
-  { label: 'LinkedIn', value: 'https://www.linkedin.com/in/prashantshirkee' },
+  { label: 'GitHub', value: '@prashantshirk' },
+  { label: 'LinkedIn', value: '/in/prashantshirkee' },
 ];
 
-export default function Contacts({ onBack, themeColor = '#E0533C' }) {
-  useInput((input, key) => {
-    if (key.escape || input === 'b' || input === 'q') onBack();
-  });
-
-  return h(
-    Box, { flexDirection: 'column', padding: 1, width: 55 },
-    h(Text, { bold: true, color: themeColor }, 'Contacts\n──────────────────'),
-    ...LINKS.map((l, i) =>
-      h(Box, { key: i, flexDirection: 'row', marginBottom: 0 },
-        h(Text, { bold: true }, l.label.padEnd(14)),
-        h(Text, { color: 'blueBright' }, l.value),
-      )
-    ),
-    h(Box, { marginTop: 1 },
-      h(Text, { dimColor: true }, '[esc] back'),
-    ),
-  );
+export default function Contacts({ themeColor = '#FF4F00', terminalWidth = 80 }) {
+  const width = Math.max(20, Math.min(64, terminalWidth - 6));
+  const columns = terminalWidth >= 66;
+  return h(Box, { width, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' },
+    h(Text, { bold: true, color: '#F3EBDD' }, 'Links'),
+    h(Box, { marginTop: 1, width: columns ? 58 : width, flexDirection: columns ? 'row' : 'column', flexWrap: 'wrap', justifyContent: 'center' },
+      ...LINKS.map((link) => h(Box, { key: link.label, width: columns ? 29 : width, flexDirection: 'column', marginTop: 1 },
+        h(Text, { color: '#D1CBC2' }, link.label),
+        h(Text, { color: themeColor }, link.value)))));
 }
-
-

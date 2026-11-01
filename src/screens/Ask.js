@@ -11,13 +11,14 @@ const sanitizeText = (str) => {
   return str.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
 };
 
-export default function Ask({ onBack, askAI, scopedContext, generalContext, rateLimiter, onBypassUnlocked, themeColor = '#E0533C' }) {
+export default function Ask({ onBack, askAI, scopedContext, generalContext, rateLimiter, onBypassUnlocked, themeColor = '#E0533C', terminalWidth = 80 }) {
   const [query, setQuery] = useState('');
   const [history, setHistory] = useState([]);
   const [isThinking, setIsThinking] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [statusColor, setStatusColor] = useState('red');
   const [askCount, setAskCount] = useState(0);
+  const width = Math.max(20, Math.min(55, terminalWidth - 2));
 
   useInput((input, key) => {
     if (key.escape) {
@@ -76,8 +77,8 @@ export default function Ask({ onBack, askAI, scopedContext, generalContext, rate
 
   return h(
     Box,
-    { flexDirection: 'column', padding: 1, width: 55 },
-    h(Text, { bold: true, color: themeColor }, 'Ask AI\n──────────────────'),
+    { flexDirection: 'column', padding: 1, width },
+    h(Text, { bold: true, color: '#F3EBDD' }, 'Ask'),
     h(Box, { marginTop: 1, flexDirection: 'column' },
       h(Text, null, rateLimiter.isBypassed() ? 'General assistant mode enabled for this session.' : 'Ask a question about Prashant, or enter the bypass code.')
     ),
