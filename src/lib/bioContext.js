@@ -7,7 +7,7 @@ Prashant Shirke is a B.Sc. Information Technology student at Mumbai University.
 He is actively building his expertise towards software engineering and machine learning engineering roles. 
 For his personal infrastructure, he self-hosts a custom music streaming stack using Navidrome, Feishin, and Cloudflare Tunnels on an Azure VM. 
 During an ISRO hackathon, he worked on infrared image colorization using a Pix2Pix generative adversarial network. 
-His project portfolio includes Sage, an AI-powered productivity operations assistant, and MumbaiRain, a real-time flood-risk tracking application.
+His project portfolio includes Brihanmumbai Fix (an AI civic complaint platform), Personal Telegram Agent (a self-hosted second brain bot), TermSprint (an in-browser Linux VM platform), CertGen (a bulk certificate generator), Musico PWA and Music Recommendation Engine, Personal Portfolio Website, and this SSH Terminal Portfolio.
 
 Instructions:
 - Answer the user's question in 2-4 sentences.

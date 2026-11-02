@@ -21,45 +21,95 @@ function getTime(timeZone) {
   return { hour: part('hour'), minute: part('minute'), second: part('second') };
 }
 
+const DIM_KEY = 'd';
+const DIM = '#5A554E';
+
+function drawEllipse(grid, cx, cy, rx, ry, ch, co) {
+  // Dense parametric sampling for a smooth ellipse.
+  const steps = Math.max(120, Math.ceil((rx + ry) * 4));
+  for (let i = 0; i < steps; i += 1) {
+    const a = (i / steps) * Math.PI * 2;
+    grid.set(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), ch, co);
+  }
+}
+
+function drawHand(grid, cx, cy, rx, ry, angle, length, ch, co) {
+  // High-density stepping for smooth hand lines.
+  const endX = cx + Math.sin(angle) * rx * length;
+  const endY = cy - Math.cos(angle) * ry * length;
+  const dist = Math.hypot(endX - cx, endY - cy);
+  const steps = Math.max(20, Math.ceil(dist * 3));
+  for (let i = 1; i <= steps; i += 1) {
+    const t = i / steps;
+    grid.set(Math.round(cx + (endX - cx) * t), Math.round(cy + (endY - cy) * t), ch, co);
+  }
+}
+
 function makeClock(cols, rows, time) {
   const grid = new Grid(cols, rows);
-  const cx = cols / 2 - 0.5;
-  const cy = rows / 2 - 0.5;
-  const radius = (cols - 2) / 2;
+  const cx = Math.floor(cols / 2);
+  const cy = Math.floor(rows / 2);
+  // rx is horizontal radius, ry is vertical (half of rx for terminal aspect).
+  const rx = Math.floor((cols - 2) / 2);
+  const ry = Math.floor((rows - 2) / 2);
 
-  // ascii-magic-art's Grid.circle applies a 0.5 row aspect correction so
-  // the ring is circular in terminals with cells twice as tall as wide.
-  grid.circle(cx, cy, radius, '·', ORANGE_KEY, 0.5);
+  // Outer ring — the main face outline.
+  drawEllipse(grid, cx, cy, rx, ry, '·', ORANGE_KEY);
+  // Inner ring — decorative, slightly smaller, dimmer.
+  if (rx > 8 && ry > 5) {
+    drawEllipse(grid, cx, cy, rx - 2, ry - 1, '·', DIM_KEY);
+  }
 
-  // Ivory hour markers and four cardinal numerals.
+  // Hour tick marks between the two rings.
   for (let mark = 0; mark < 12; mark += 1) {
     const angle = (mark / 12) * Math.PI * 2;
+    const tickChar = mark % 3 === 0 ? '◆' : '·';
+    const outerFrac = 0.88;
     grid.set(
-      Math.round(cx + Math.sin(angle) * radius * 0.84),
-      Math.round(cy - Math.cos(angle) * radius * 0.84 * 0.5),
-      '·',
+      Math.round(cx + Math.sin(angle) * rx * outerFrac),
+      Math.round(cy - Math.cos(angle) * ry * outerFrac),
+      tickChar,
       IVORY_KEY,
     );
   }
 
-  const minuteAngle = ((time.minute + time.second / 60) / 60) * Math.PI * 2;
-  const hourAngle = (((time.hour % 12) + time.minute / 60 + time.second / 3600) / 12) * Math.PI * 2;
-  const hand = (angle, length) => grid.line(
-    cx,
-    cy,
-    cx + Math.sin(angle) * radius * length,
-    cy - Math.cos(angle) * radius * length * 0.5,
-    '•',
-    IVORY_KEY,
-  );
-  hand(hourAngle, 0.48);
-  hand(minuteAngle, 0.76);
+  // Hour numerals — all 12 when there's room, otherwise just 12/3/6/9.
+  const NUMERALS = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+  const labelFrac = 0.68;
+  for (let n = 0; n < 12; n += 1) {
+    if (rx <= 8 && n % 3 !== 0) continue; // skip non-cardinal numerals on small clocks
+    const angle = (n / 12) * Math.PI * 2;
+    const label = NUMERALS[n];
+    const lx = Math.round(cx + Math.sin(angle) * rx * labelFrac - (label.length - 1) / 2);
+    const ly = Math.round(cy - Math.cos(angle) * ry * labelFrac);
+    grid.text(
+      Math.max(1, Math.min(cols - label.length - 1, lx)),
+      Math.max(1, Math.min(rows - 2, ly)),
+      label,
+      n % 3 === 0 ? IVORY_KEY : DIM_KEY,
+    );
+  }
 
-  grid.text(Math.round(cx - 1), Math.max(1, Math.round(cy - radius * 0.5 + 1.5)), '12', IVORY_KEY);
-  grid.text(Math.min(cols - 2, Math.round(cx + radius - 2)), Math.round(cy), '3', IVORY_KEY);
-  grid.text(Math.round(cx), Math.min(rows - 2, Math.round(cy + radius * 0.5 - 1)), '6', IVORY_KEY);
-  grid.text(Math.max(1, Math.round(cx - radius + 1)), Math.round(cy), '9', IVORY_KEY);
-  grid.set(Math.round(cx), Math.round(cy), '●', ORANGE_KEY);
+  // Hour hand — thick.
+  const hourAngle = (((time.hour % 12) + time.minute / 60 + time.second / 3600) / 12) * Math.PI * 2;
+  drawHand(grid, cx, cy, rx, ry, hourAngle, 0.40, '█', IVORY_KEY);
+
+  // Minute hand — medium.
+  const minuteAngle = ((time.minute + time.second / 60) / 60) * Math.PI * 2;
+  drawHand(grid, cx, cy, rx, ry, minuteAngle, 0.62, '▓', IVORY_KEY);
+
+  // Seconds dot — small accent at the tip.
+  const secondAngle = (time.second / 60) * Math.PI * 2;
+  const secFrac = 0.72;
+  grid.set(
+    Math.round(cx + Math.sin(secondAngle) * rx * secFrac),
+    Math.round(cy - Math.cos(secondAngle) * ry * secFrac),
+    '◦',
+    ORANGE_KEY,
+  );
+
+  // Center pivot.
+  grid.set(cx, cy, '●', ORANGE_KEY);
 
   const frame = grid.frame();
   const lines = frame.text.split('\n');
@@ -68,7 +118,7 @@ function makeClock(cols, rows, time) {
     const runs = [];
     for (let column = 0; column < line.length; column += 1) {
       const key = colors[rowIndex][column];
-      const color = key === ORANGE_KEY ? ORANGE : key === IVORY_KEY ? IVORY : undefined;
+      const color = key === ORANGE_KEY ? ORANGE : key === IVORY_KEY ? IVORY : key === DIM_KEY ? DIM : undefined;
       const previous = runs[runs.length - 1];
       if (previous && previous.color === color) previous.text += line[column];
       else runs.push({ text: line[column], color });

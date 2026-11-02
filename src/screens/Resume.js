@@ -30,7 +30,7 @@ export default function Resume({ onBack, themeColor = '#E0533C', terminalWidth =
   const [scrollOffset, setScrollOffset] = useState(0);
 
   const bio = cleanText('B.Sc. Information Technology student (Class of 2025) at Rajiv Gandhi College, Navi Mumbai. Focuses on full-stack web development, API integrations, and systems infrastructure.');
-  const projects = cleanText('Key projects built include Brihanmumbai Fix (AI civic complaints pipeline), Sage (AI productivity dashboard), and a self-hosted Navidrome/Feishin music stack running on Azure VMs.');
+  const projects = cleanText('Key projects built include Brihanmumbai Fix (AI civic complaints platform), Personal Telegram Agent (self-hosted second brain bot), TermSprint (in-browser Linux VM platform), CertGen (bulk certificate generator), and Musico PWA.');
   const lines = [
     { text: 'Resume', kind: 'title' },
     { text: '──────────────────', kind: 'rule' },

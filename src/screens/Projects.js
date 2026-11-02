@@ -8,28 +8,41 @@ const SECTIONS = [
     title: 'AI & Web Applications',
     projects: [
       {
-        id: 'musico',
-        name: 'Self-Hosted Spotify Alternative',
-        shortDesc: 'A fully self-hosted music streaming ecosystem combining a Navidrome backend, a Feishin web player, and a custom 512-dimensional Vector AI recommendation engine.',
-        longDesc: 'A fully self-hosted music streaming ecosystem combining a Navidrome backend, a Feishin web player, and a custom 512-dimensional Vector AI recommendation engine. It features seamless integration with Azure Blob Storage via blobfuse2 to bypass VM disk constraints, enabling infinite scaling. Uses a custom dual-bot Telegram architecture using Python and Telethon for automated Spotify playlist importing, and FastAPI middleware for Subsonic-compatible AI endpoint interception and dynamic AutoDJ curation. Secured with Cloudflare Tunnels and Docker.',
-        viewUrl: 'https://listen.prashantshirke.me',
-        githubUrl: 'https://github.com/prashantshirk/musico.git'
+        id: 'telegram-agent',
+        name: 'Personal Telegram Agent',
+        shortDesc: 'A self-hosted "second brain" bot on an Ubuntu VM turning messages into reminders, tasks, or notes with local OCR and Cloudflare R2.',
+        longDesc: 'A self-hosted "second brain" bot on an Ubuntu VM. Natural-language and voice messages are turned into scheduled reminders, tasks, or stored notes by an LLM. Uploaded PDFs, photos and videos are kept in Cloudflare R2 and retrieved by keyword search over locally OCR\'d text, so files never reach an LLM. Must-not-miss reminders fire as alarm-style pushes through self-hosted ntfy.',
+        githubUrl: 'https://github.com/prashantshirk/personal-agent'
       },
       {
         id: 'brihanmumbai-fix',
         name: 'Brihanmumbai Fix',
-        shortDesc: 'AI-powered civic complaint platform for Mumbai citizens — report infrastructure issues via photo and get auto-generated formal complaints.',
+        shortDesc: 'AI-powered civic complaint platform for Mumbai citizens with multi-model vision pipeline and formal letter generation.',
         longDesc: 'An AI-powered civic complaint platform for Mumbai citizens. Users report infrastructure issues via photo, and the platform generates a formal complaint letter addressed and routed to the correct BMC ward and department, and tracks resolution status in real time. It uses a multi-model AI vision pipeline (Gemini 2.5 Flash, Gemini 2.5 Flash-Lite, and Gemini 3.1 Flash-Lite) with Groq Llama-4 fallback, and Groq Llama-3.3-70b for formal text generation. Backend built with Flask, JWT cookies auth, rate limiting, and Next.js App Router for frontend.',
         viewUrl: 'https://brihanmumbai-fix.vercel.app',
         githubUrl: 'https://github.com/prashantshirk/brihanmumbai-fix'
       },
       {
-        id: 'sage',
-        name: 'Sage',
-        shortDesc: 'A two-tier AI-powered productivity web app featuring Google OAuth, daily briefings powered by Gemini, and natural language command parsing.',
-        longDesc: 'Sage is a two-tier AI-powered productivity web app with a Next.js frontend and a Flask backend. It features Google OAuth login, a daily AI briefing powered by Gemini that synthesizes calendar events, tasks, bills, and emails, a natural language command interface ("Ask Sage") that supports text and image/PDF input via Groq LLM, Google Calendar sync, task and expense CRUD, and a streak tracking system. Data is persisted in MongoDB across users, tasks, expenses, and streaks collections.',
-        viewUrl: 'https://sage-dashboard-five.vercel.app/',
-        githubUrl: 'https://github.com/prashantshirk/sage'
+        id: 'certgen',
+        name: 'CertGen — Bulk Certificate Generator',
+        shortDesc: 'Web-based bulk certificate automation tool built as a single-binary Go application using HTMX and live previews.',
+        longDesc: 'A web-based certificate automation tool for creating personalized certificates in bulk. Users upload a certificate template and recipient data from CSV, Excel, or Google Sheets, then visually place fields such as names, dates, and scores on the design. The platform provides live previews, custom fonts, filename patterns, and exports certificates as PNG, JPG, or PDF files packaged in a ZIP archive. Built as a lightweight single-binary Go application using HTMX, vanilla JavaScript, and JSON-based session persistence.',
+        viewUrl: 'https://certgen.prashantshirke.me/',
+        githubUrl: 'https://github.com/prashantshirk/certificate-generator'
+      },
+      {
+        id: 'termsprint',
+        name: 'TermSprint',
+        shortDesc: 'Hands-on Linux learning platform with in-browser 32-bit VM via v86, xterm.js, automated grading and leaderboard.',
+        longDesc: 'A hands-on Linux learning platform where students practice shell commands inside a real 32-bit Linux machine running directly in the browser. Each lesson combines guided concepts, practical terminal tasks, progressive hints, automated state-based grading, scoring, and chapter-based progression. It includes a browser-hosted VM powered by v86, xterm.js terminal emulation, responsive React/Vite UI, session-cookie authentication, Neon Postgres persistence, progress tracking, and a global leaderboard. Backend built with Express and TypeScript.',
+        githubUrl: 'https://github.com/prashantshirk/termsprint'
+      },
+      {
+        id: 'portfolio-web',
+        name: 'Personal Portfolio Website',
+        shortDesc: 'Personal site built with Next.js and deployed on Vercel, SEO-audited with tuned Cloudflare crawler settings.',
+        longDesc: 'My personal site, built with Next.js and deployed on Vercel. SEO-audited with a corrected robots.ts and sitemap, and Cloudflare bot settings tuned so legitimate crawlers can index it while junk traffic is blocked.',
+        viewUrl: 'https://prashantshirke.me'
       }
     ]
   },
@@ -37,11 +50,25 @@ const SECTIONS = [
     title: 'Systems & Infra',
     projects: [
       {
-        id: 'server',
-        name: 'Server Status Dashboard',
-        shortDesc: 'Live status dashboard for all self-hosted services and infrastructure behind this site, pulling real-time data from Uptime Kuma.',
-        longDesc: 'Live status dashboard for all self-hosted services and infrastructure behind this site. It fetches live monitor data from Uptime Kuma\'s public API endpoints, displaying real-time up/down status, response times, and 24h uptime percentages for every monitored service. Secured using Cloudflare Tunnels, it leverages Next.js ISR with 30s revalidation to cache and re-fetch status from the Azure VM.',
-        viewUrl: 'https://prashantshirke.me/server'
+        id: 'portfolio-ssh',
+        name: 'SSH Terminal Portfolio',
+        shortDesc: 'The portfolio you\'re reading right now. A terminal UI served over SSH on port 22, built with Node.js, Ink/React and ssh2.',
+        longDesc: 'The portfolio you\'re reading right now. A terminal UI served over SSH on port 22, built with Node.js, Ink/React and ssh2. Includes an "Ask AI" assistant backed by Gemini and Groq, with rate limiting.',
+        viewUrl: 'ssh ssh.prashantshirke.me',
+        githubUrl: 'https://github.com/prashantshirk/portfolio-ssh'
+      },
+      {
+        id: 'music-recommender',
+        name: 'Music Recommendation Engine',
+        shortDesc: 'Audio-based recommender using MuQ embeddings and Gemini metadata to score 2,200 songs with a FastAPI Subsonic proxy.',
+        longDesc: 'An audio-based recommender for the self-hosted music platform. MuQ embeddings plus Gemini-generated metadata score about 2,200 songs by cosine similarity, with genre, mood and language bonuses. A FastAPI proxy intercepts Navidrome\'s Subsonic similar-songs endpoint. The embedding pipeline is fully automated through GitHub Actions, Kaggle and an Azure VM.'
+      },
+      {
+        id: 'musico-pwa',
+        name: 'Musico PWA',
+        shortDesc: 'A mobile-first progressive web app for Navidrome/Subsonic with virtualized lists, LRU cache, and Howler.js codec fixes.',
+        longDesc: 'A mobile-first progressive web app for the Navidrome/Subsonic backend. Went through a full performance audit: virtualized lists, lazy-loaded images, code splitting, a quota-aware LRU cache, and codec fixes for Howler.js.',
+        githubUrl: 'https://github.com/prashantshirk/musico.git'
       }
     ]
   }
@@ -133,6 +160,7 @@ export default function Projects({ onBack, themeColor = '#E0533C', terminalWidth
   });
 
   if (activeProject) {
+    const hasLinks = Boolean(activeProject.viewUrl || activeProject.githubUrl);
     return h(
       Box, { flexDirection: 'column', padding: 1, width },
       h(Text, { bold: true, color: themeColor }, 'Projects'),
@@ -141,10 +169,10 @@ export default function Projects({ onBack, themeColor = '#E0533C', terminalWidth
         h(Box, { marginTop: 1 },
           h(Text, null, wordWrap(cleanText(activeProject.longDesc), textWidth))
         ),
-        h(Box, { marginTop: 1, flexDirection: 'column' },
-          h(Text, { color: themeColor }, formatLink('View', activeProject.viewUrl, textWidth)),
+        hasLinks ? h(Box, { marginTop: 1, flexDirection: 'column' },
+          activeProject.viewUrl ? h(Text, { color: themeColor }, formatLink('View', activeProject.viewUrl, textWidth)) : null,
           activeProject.githubUrl ? h(Text, { color: themeColor }, formatLink('Code', activeProject.githubUrl, textWidth)) : null
-        )
+        ) : null
       ),
       h(Box, { marginTop: 2 },
         h(Text, { dimColor: true }, '[esc] back')
