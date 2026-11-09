@@ -3,12 +3,19 @@ import { Box, Text } from 'ink';
 
 const h = React.createElement;
 
-const CONSTRUCTION_FRAMES = [
-  '[  Under construction  ]',
-  '[ Under construction ]',
-  '[Under construction]',
-  '[ Under construction ]',
-];
+const LED_VIEWPORT_WIDTH = 20;
+const LED_TRACK = 'Under construction        ';
+
+function getLedSlice(frame) {
+  const step = Math.floor(frame / 2);
+  const len = LED_TRACK.length;
+  const start = ((step % len) + len) % len;
+  let inner = '';
+  for (let i = 0; i < LED_VIEWPORT_WIDTH; i += 1) {
+    inner += LED_TRACK[(start + i) % len];
+  }
+  return inner;
+}
 
 export default function Nav({ items, activeIndex, themeColor = '#E0533C', width, constructionFrame = 0 }) {
   const children = items.flatMap((item, idx) => {
@@ -20,6 +27,9 @@ export default function Nav({ items, activeIndex, themeColor = '#E0533C', width,
   });
   return h(Box, { marginTop: 1, width, justifyContent: 'space-between', flexDirection: 'row' },
     h(Text, null, ...children),
-    width >= 70 ? h(Box, { width: 27, justifyContent: 'center' },
-      h(Text, { color: themeColor, bold: true }, CONSTRUCTION_FRAMES[constructionFrame % CONSTRUCTION_FRAMES.length])) : null);
+    width >= 70 ? h(Box, { width: LED_VIEWPORT_WIDTH + 2, justifyContent: 'center' },
+      h(Text, null,
+        h(Text, { color: '#77736F', bold: true }, '['),
+        h(Text, { color: themeColor, bold: true }, getLedSlice(constructionFrame)),
+        h(Text, { color: '#77736F', bold: true }, ']'))) : null);
 }

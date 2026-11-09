@@ -102,7 +102,7 @@ const wordWrap = (text, maxLength) => {
   for (let i = 0; i < words.length; i++) {
     const word = words[i];
     if (!word) continue;
-    
+
     if (currentLine.length + word.length + 1 <= maxLength) {
       if (currentLine.length > 0) {
         currentLine += ' ' + word;
@@ -129,7 +129,7 @@ const wrapTitle = (title, isSelected, maxLength) => {
     if (idx === 0) {
       return prefix + line;
     } else {
-        return '  ' + line;
+      return '  ' + line;
     }
   });
   return indentedLines.join('\n');

@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Text } from 'ink';
-import { Grid } from 'ascii-magic-art/lib/kit.js';
 
 const h = React.createElement;
 const ORANGE = '#FF5A00';
 const IVORY = '#F3EBDD';
-const ORANGE_KEY = 'o';
-const IVORY_KEY = 'i';
+const DIM = '#8A8277';
+
+const BRAILLE_DOTS = [
+  [0x01, 0x08],
+  [0x02, 0x10],
+  [0x04, 0x20],
+  [0x40, 0x80],
+];
 
 function getTime(timeZone) {
   const now = new Date();
@@ -21,121 +26,130 @@ function getTime(timeZone) {
   return { hour: part('hour'), minute: part('minute'), second: part('second') };
 }
 
-const DIM_KEY = 'd';
-const DIM = '#5A554E';
+function makeClock(cols, rows, time, isBlue = false) {
+  const accentColor = isBlue ? '#38BDF8' : ORANGE;
+  const primaryColor = isBlue ? '#BAE6FD' : IVORY;
+  const dimNumColor = isBlue ? '#1D4ED8' : DIM;
+  const sw = cols * 2;
+  const sh = rows * 4;
+  // Subpixel values: 0 = empty, 1 = bezel (orange), 2 = second hand (orange), 3 = minute/hour hand (ivory)
+  const sub = Array.from({ length: sh }, () => Array(sw).fill(0));
+  const cx = (sw - 1) / 2;
+  const cy = (sh - 1) / 2;
+  const rx = (sw - 5) / 2;
+  const ry = (sh - 3) / 2;
 
-function drawEllipse(grid, cx, cy, rx, ry, ch, co) {
-  // Dense parametric sampling for a smooth ellipse.
-  const steps = Math.max(120, Math.ceil((rx + ry) * 4));
-  for (let i = 0; i < steps; i += 1) {
-    const a = (i / steps) * Math.PI * 2;
-    grid.set(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), ch, co);
-  }
-}
-
-function drawHand(grid, cx, cy, rx, ry, angle, length, ch, co) {
-  // High-density stepping for smooth hand lines.
-  const endX = cx + Math.sin(angle) * rx * length;
-  const endY = cy - Math.cos(angle) * ry * length;
-  const dist = Math.hypot(endX - cx, endY - cy);
-  const steps = Math.max(20, Math.ceil(dist * 3));
-  for (let i = 1; i <= steps; i += 1) {
-    const t = i / steps;
-    grid.set(Math.round(cx + (endX - cx) * t), Math.round(cy + (endY - cy) * t), ch, co);
-  }
-}
-
-function makeClock(cols, rows, time) {
-  const grid = new Grid(cols, rows);
-  const cx = Math.floor(cols / 2);
-  const cy = Math.floor(rows / 2);
-  // rx is horizontal radius, ry is vertical (half of rx for terminal aspect).
-  const rx = Math.floor((cols - 2) / 2);
-  const ry = Math.floor((rows - 2) / 2);
-
-  // Outer ring — the main face outline.
-  drawEllipse(grid, cx, cy, rx, ry, '·', ORANGE_KEY);
-  // Inner ring — decorative, slightly smaller, dimmer.
-  if (rx > 8 && ry > 5) {
-    drawEllipse(grid, cx, cy, rx - 2, ry - 1, '·', DIM_KEY);
-  }
-
-  // Hour tick marks between the two rings.
-  for (let mark = 0; mark < 12; mark += 1) {
-    const angle = (mark / 12) * Math.PI * 2;
-    const tickChar = mark % 3 === 0 ? '◆' : '·';
-    const outerFrac = 0.88;
-    grid.set(
-      Math.round(cx + Math.sin(angle) * rx * outerFrac),
-      Math.round(cy - Math.cos(angle) * ry * outerFrac),
-      tickChar,
-      IVORY_KEY,
-    );
-  }
-
-  // Hour numerals — all 12 when there's room, otherwise just 12/3/6/9.
-  const NUMERALS = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
-  const labelFrac = 0.68;
-  for (let n = 0; n < 12; n += 1) {
-    if (rx <= 8 && n % 3 !== 0) continue; // skip non-cardinal numerals on small clocks
-    const angle = (n / 12) * Math.PI * 2;
-    const label = NUMERALS[n];
-    const lx = Math.round(cx + Math.sin(angle) * rx * labelFrac - (label.length - 1) / 2);
-    const ly = Math.round(cy - Math.cos(angle) * ry * labelFrac);
-    grid.text(
-      Math.max(1, Math.min(cols - label.length - 1, lx)),
-      Math.max(1, Math.min(rows - 2, ly)),
-      label,
-      n % 3 === 0 ? IVORY_KEY : DIM_KEY,
-    );
-  }
-
-  // Hour hand — thick.
-  const hourAngle = (((time.hour % 12) + time.minute / 60 + time.second / 3600) / 12) * Math.PI * 2;
-  drawHand(grid, cx, cy, rx, ry, hourAngle, 0.40, '█', IVORY_KEY);
-
-  // Minute hand — medium.
-  const minuteAngle = ((time.minute + time.second / 60) / 60) * Math.PI * 2;
-  drawHand(grid, cx, cy, rx, ry, minuteAngle, 0.62, '▓', IVORY_KEY);
-
-  // Seconds dot — small accent at the tip.
-  const secondAngle = (time.second / 60) * Math.PI * 2;
-  const secFrac = 0.72;
-  grid.set(
-    Math.round(cx + Math.sin(secondAngle) * rx * secFrac),
-    Math.round(cy - Math.cos(secondAngle) * ry * secFrac),
-    '◦',
-    ORANGE_KEY,
-  );
-
-  // Center pivot.
-  grid.set(cx, cy, '●', ORANGE_KEY);
-
-  const frame = grid.frame();
-  const lines = frame.text.split('\n');
-  const colors = frame.color.split('\n');
-  return lines.map((line, rowIndex) => {
-    const runs = [];
-    for (let column = 0; column < line.length; column += 1) {
-      const key = colors[rowIndex][column];
-      const color = key === ORANGE_KEY ? ORANGE : key === IVORY_KEY ? IVORY : key === DIM_KEY ? DIM : undefined;
-      const previous = runs[runs.length - 1];
-      if (previous && previous.color === color) previous.text += line[column];
-      else runs.push({ text: line[column], color });
+  // Smooth symmetric outer bezel ring in 2x4 Braille subpixels.
+  for (let i = 0; i < 1440; i += 1) {
+    const a = (i / 1440) * Math.PI * 2;
+    for (const dr of [0, -0.75]) {
+      const x = Math.round(cx + Math.sin(a) * (rx + dr));
+      const y = Math.round(cy - Math.cos(a) * (ry + dr));
+      if (y >= 0 && y < sh && x >= 0 && x < sw) sub[y][x] = 1;
     }
+  }
+
+  // Hour numerals around the inner perimeter.
+  const NUMS = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+  const midR = Math.floor(rows / 2);
+  const midC = Math.floor(cols / 2);
+  const nRx = (cols - 1) / 2 - 3.3;
+  const nRy = (rows - 1) / 2 - 1.45;
+  const numCells = new Map();
+  for (let hr = 0; hr < 12; hr += 1) {
+    if (cols < 21 && hr % 3 !== 0) continue;
+    const a = (hr / 12) * Math.PI * 2;
+    const label = NUMS[hr];
+    const offset = label.length === 2 ? (hr === 0 ? 0.5 : hr >= 9 ? 0.2 : 0.5) : 0;
+    const c = Math.round(midC + Math.sin(a) * nRx - offset);
+    const r = Math.round(midR - Math.cos(a) * nRy);
+    for (let k = 0; k < label.length; k += 1) {
+      if (r >= 0 && r < rows && c + k >= 0 && c + k < cols) {
+        numCells.set(`${r},${c + k}`, { ch: label[k], color: hr % 3 === 0 ? primaryColor : dimNumColor });
+      }
+    }
+  }
+
+  const drawSubHand = (angle, startFrac, endFrac, thickness, val) => {
+    const steps = 160;
+    const rad = Math.ceil(thickness);
+    for (let i = 0; i <= steps; i += 1) {
+      const t = startFrac + (i / steps) * (endFrac - startFrac);
+      const x = cx + Math.sin(angle) * rx * t;
+      const y = cy - Math.cos(angle) * ry * t;
+      for (let dy = -rad; dy <= rad; dy += 1) {
+        for (let dx = -rad; dx <= rad; dx += 1) {
+          if (dx * dx + dy * dy <= thickness * thickness + 0.2) {
+            const py = Math.round(y + dy);
+            const px = Math.round(x + dx);
+            if (py >= 0 && py < sh && px >= 0 && px < sw) sub[py][px] = val;
+          }
+        }
+      }
+    }
+  };
+
+  const secAngle = (time.second / 60) * Math.PI * 2;
+  const minAngle = ((time.minute + time.second / 60) / 60) * Math.PI * 2;
+  const hourAngle = (((time.hour % 12) + time.minute / 60 + time.second / 3600) / 12) * Math.PI * 2;
+
+  // Sweeping second hand (thin, orange, with counterweight tail)
+  drawSubHand(secAngle, -0.14, 0.72, 0.25, 2);
+  // Minute hand (medium, ivory)
+  drawSubHand(minAngle, 0, 0.65, 0.65, 3);
+  // Hour hand (thick, ivory)
+  drawSubHand(hourAngle, 0, 0.44, 1.15, 3);
+
+  return Array.from({ length: rows }, (_, r) => {
+    const runs = [];
+    const pushCell = (ch, color) => {
+      const prev = runs[runs.length - 1];
+      if (prev && prev.color === color) prev.text += ch;
+      else runs.push({ text: ch, color });
+    };
+
+    for (let c = 0; c < cols; c += 1) {
+      if (r === midR && c === midC) {
+        pushCell('●', accentColor);
+        continue;
+      }
+      const num = numCells.get(`${r},${c}`);
+      if (num) {
+        pushCell(num.ch, num.color);
+        continue;
+      }
+      let mask = 0;
+      let hasIvory = false;
+      for (let dr = 0; dr < 4; dr += 1) {
+        for (let dc = 0; dc < 2; dc += 1) {
+          const val = sub[r * 4 + dr][c * 2 + dc];
+          if (val) {
+            mask |= BRAILLE_DOTS[dr][dc];
+            if (val === 3) hasIvory = true;
+          }
+        }
+      }
+      if (mask === 0) {
+        pushCell(' ', undefined);
+      } else {
+        pushCell(String.fromCharCode(0x2800 + mask), hasIvory ? primaryColor : accentColor);
+      }
+    }
+
     while (runs.length && runs[runs.length - 1].text.trim() === '') runs.pop();
     return runs;
   });
 }
 
-export default function Home({ terminalWidth = 80, terminalHeight = 24, timeZone = 'Asia/Kolkata' }) {
+export default function Home({ terminalWidth = 80, terminalHeight = 24, timeZone = 'Asia/Kolkata', themeColor = '#FF5A00' }) {
   const [time, setTime] = useState(() => getTime(timeZone));
   const [visibleChars, setVisibleChars] = useState(0);
+  const isBlue = themeColor === '#38BDF8' || themeColor === '#3498DB';
   const wide = terminalWidth >= 110 && terminalHeight >= 32;
   const compact = terminalWidth < 70 || terminalHeight < 24;
   const small = terminalWidth < 50 || terminalHeight < 20;
-  const clockCols = wide ? 27 : small ? 13 : compact ? 17 : 25;
-  const clockRows = wide ? 16 : small ? 9 : compact ? 11 : 15;
+  const clockCols = wide ? 31 : small ? 15 : compact ? 19 : 27;
+  const clockRows = wide ? 15 : small ? 9 : compact ? 11 : 15;
   const width = Math.max(20, terminalWidth - 8);
   const description = 'Developer studying Information Technology at the University of Mumbai, focused on software engineering and machine learning.';
   const compactDescription = 'IT student · software developer.';
@@ -144,7 +158,7 @@ export default function Home({ terminalWidth = 80, terminalHeight = 24, timeZone
     ? ['Prashant Shirke', compactDescription, 'Mumbai, India']
     : ['Prashant Shirke', description, second, 'Mumbai, India'];
   const storyLength = story.reduce((total, segment) => total + segment.length, 0);
-  const infoWidth = Math.max(22, Math.min(48, width - clockCols - 6));
+  const infoWidth = Math.max(22, Math.min(36, width - clockCols - 6));
   const wrap = (value, limit) => {
     const lines = [];
     let line = '';
@@ -178,8 +192,8 @@ export default function Home({ terminalWidth = 80, terminalHeight = 24, timeZone
     return () => clearInterval(timer);
   }, [storyLength]);
 
-  const clock = makeClock(clockCols, clockRows, time);
-  const clockView = h(Box, { flexDirection: 'column', alignItems: 'center', flexShrink: 0 },
+  const clock = makeClock(clockCols, clockRows, time, isBlue);
+  const clockView = h(Box, { width: clockCols, flexDirection: 'column', alignItems: 'flex-start', flexShrink: 0 },
     ...clock.map((row, index) => h(Text, { key: `clock-${index}` },
       ...row.map((run, runIndex) => h(Text, { key: `${index}-${runIndex}`, color: run.color }, run.text)))));
 
