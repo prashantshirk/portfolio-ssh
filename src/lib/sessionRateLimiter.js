@@ -1,15 +1,15 @@
 // IP-persisted + global circuit-breaker rate limiter for AI queries.
-// Prevents attackers from bypassing the 8-question limit by disconnecting and reconnecting.
+// Prevents attackers from spamming connections while giving real visitors clear, actionable status.
 
 const IP_BUCKETS = new Map();
 const MAX_TRACKED_IPS = 1000;
 const WINDOW_MS = 60 * 60 * 1000; // 1 hour window per IP
-const MAX_QUESTIONS_PER_IP = 8;
-const COOLDOWN_MS = 5000;
+const MAX_QUESTIONS_PER_IP = 15; // 15 questions per hour per IP
+const COOLDOWN_MS = 4000; // 4 seconds between questions
 
 // Global daily circuit breaker across all visitors
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MAX_GLOBAL_DAILY_QUERIES = 150;
+const MAX_GLOBAL_DAILY_QUERIES = 300;
 let globalDayStart = Date.now();
 let globalDailyCount = 0;
 
@@ -48,14 +48,40 @@ export function createRateLimiter(clientIP = '') {
   let bypassed = false;
 
   return {
-    canAsk() {
-      if (bypassed) return true;
-      if (!checkGlobalQuota()) return false;
-      const bucket = getIpBucket(normalizedIP);
-      if (bucket.count >= MAX_QUESTIONS_PER_IP || Date.now() - bucket.lastAskTime < COOLDOWN_MS) {
-        return false;
+    checkLimit() {
+      if (bypassed) return { allowed: true, bypassed: true };
+      if (!checkGlobalQuota()) {
+        return { allowed: false, reason: 'GLOBAL_QUOTA' };
       }
-      return true;
+      const bucket = getIpBucket(normalizedIP);
+      const now = Date.now();
+      const elapsedSinceLast = now - bucket.lastAskTime;
+
+      if (elapsedSinceLast < COOLDOWN_MS) {
+        const waitSec = Math.max(1, Math.ceil((COOLDOWN_MS - elapsedSinceLast) / 1000));
+        return { allowed: false, reason: 'COOLDOWN', waitSec };
+      }
+
+      if (bucket.count >= MAX_QUESTIONS_PER_IP) {
+        const remainingMs = Math.max(0, WINDOW_MS - (now - bucket.windowStart));
+        const remainingMin = Math.max(1, Math.ceil(remainingMs / (60 * 1000)));
+        return {
+          allowed: false,
+          reason: 'HOURLY_LIMIT',
+          remainingMin,
+          count: bucket.count,
+          max: MAX_QUESTIONS_PER_IP,
+        };
+      }
+
+      return {
+        allowed: true,
+        remainingQuestions: Math.max(0, MAX_QUESTIONS_PER_IP - bucket.count),
+      };
+    },
+
+    canAsk() {
+      return this.checkLimit().allowed;
     },
 
     recordAsk() {
@@ -75,8 +101,8 @@ export function createRateLimiter(clientIP = '') {
     },
 
     tryBypass(code) {
-      const secret = process.env.ASK_BYPASS_CODE;
-      if (secret && code === secret) {
+      const secret = (process.env.ASK_BYPASS_CODE || '').trim();
+      if (secret && code && code.trim() === secret) {
         bypassed = true;
         return true;
       }

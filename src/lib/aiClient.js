@@ -51,13 +51,16 @@ export async function askAI(question, bioContext, maxTokens = 300) {
     return text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
   };
 
-  // 1. Try Google Gemini API (gemini-3.1-flash-lite)
-  if (process.env.GEMINI_API_KEY) {
+  const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const groqKey = (process.env.GROQ_API_KEY || '').trim();
+
+  // 1. Try Google Gemini API (gemini-3.1-flash-lite) with generous 12s timeout
+  if (geminiKey) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
 
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${process.env.GEMINI_API_KEY}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${geminiKey}`;
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -89,7 +92,8 @@ export async function askAI(question, bioContext, maxTokens = 300) {
           return sanitize(text);
         }
       } else {
-        console.error(`Gemini API error: Status ${response.status}`);
+        const errText = await response.text().catch(() => '');
+        console.error(`Gemini API error: Status ${response.status} - ${errText.slice(0, 150)}`);
       }
     } catch (err) {
       clearTimeout(timeoutId);
@@ -97,44 +101,49 @@ export async function askAI(question, bioContext, maxTokens = 300) {
     }
   }
 
-  // 2. Fall back to Groq API (llama-3.3-70b-versatile)
-  if (process.env.GROQ_API_KEY) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+  // 2. Fall back to Groq API (openai/gpt-oss-120b or openai/gpt-oss-20b)
+  if (groqKey) {
+    const groqModels = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 
-    try {
-      const url = 'https://api.groq.com/openai/v1/chat/completions';
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-        },
-        body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
-          messages: [
-            { role: 'system', content: bioContext },
-            { role: 'user', content: question },
-          ],
-          max_tokens: maxTokens,
-        }),
-        signal: controller.signal,
-      });
+    for (const model of groqModels) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-      clearTimeout(timeoutId);
+      try {
+        const url = 'https://api.groq.com/openai/v1/chat/completions';
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${groqKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: 'system', content: bioContext },
+              { role: 'user', content: question },
+            ],
+            max_tokens: maxTokens,
+          }),
+          signal: controller.signal,
+        });
 
-      if (response.ok) {
-        const data = await response.json();
-        const text = data?.choices?.[0]?.message?.content;
-        if (text) {
-          return sanitize(text);
+        clearTimeout(timeoutId);
+
+        if (response.ok) {
+          const data = await response.json();
+          const text = data?.choices?.[0]?.message?.content;
+          if (text) {
+            return sanitize(text);
+          }
+        } else {
+          const errText = await response.text().catch(() => '');
+          console.error(`Groq API error (${model}): Status ${response.status} - ${errText.slice(0, 150)}`);
         }
-      } else {
-        console.error(`Groq API error: Status ${response.status}`);
+      } catch (err) {
+        clearTimeout(timeoutId);
+        console.error(`Groq API connection failed (${model}): ${err.message}`);
       }
-    } catch (err) {
-      clearTimeout(timeoutId);
-      console.error(`Groq API connection failed: ${err.message}`);
     }
   }
 

@@ -36,17 +36,22 @@ export default function Ask({ onBack, askAI, scopedContext, generalContext, rate
     // 1. Check bypass code
     if (rateLimiter.tryBypass(inputVal)) {
       onBypassUnlocked();
-      setStatusMsg('Unlocked - ask me anything now');
+      setStatusMsg('Unlocked - master access enabled (unlimited questions)');
       setStatusColor('green');
       return;
     }
 
-    // 2. Check rate limit
-    if (!rateLimiter.canAsk()) {
-      if (askCount >= 8) {
-        setStatusMsg("You've hit the limit for this session (8 questions)");
+    // 2. Check rate limit with clear actionable feedback
+    const limitStatus = rateLimiter.checkLimit ? rateLimiter.checkLimit() : { allowed: rateLimiter.canAsk() };
+    if (!limitStatus.allowed) {
+      if (limitStatus.reason === 'COOLDOWN') {
+        setStatusMsg(`Wait ${limitStatus.waitSec || 4}s between questions`);
+      } else if (limitStatus.reason === 'HOURLY_LIMIT') {
+        setStatusMsg(`Hourly IP limit reached (${limitStatus.count}/${limitStatus.max}). Resets in ${limitStatus.remainingMin}m. Enter master code to unlock.`);
+      } else if (limitStatus.reason === 'GLOBAL_QUOTA') {
+        setStatusMsg('Daily server AI limit reached. Enter master code to unlock.');
       } else {
-        setStatusMsg('Wait a few seconds between questions');
+        setStatusMsg('Rate limit active. Enter master code to unlock.');
       }
       setStatusColor('red');
       return;
