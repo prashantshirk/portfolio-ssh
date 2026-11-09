@@ -122,7 +122,7 @@ function shade(u, v, lower, i, j, f, isBlue) {
   const v_ = mx / 255;
   const sat = mx ? (mx - Math.min(r, g, b)) / mx : 0;
   const hVal = hsh(i, j, 0);
-  const s = hsh(i, j, f);
+  const s = hsh(i, j, Math.floor(f / 8));
 
   if (v_ > 0.8 && sat < 0.4) {
     return [TRI[Math.floor(hVal * 7)], isBlue ? '#E0F2FE' : '#F3EBDD'];
@@ -230,19 +230,21 @@ export default function Butterfly({ width: cols, height: rows, screen, frame = 0
   const H = rows * 2.0; // square units (1 cell wide x 2 tall, matching butterfly.py)
   const bounds = getContentBounds(screen, cols, rows);
 
-  // Initialize or step computationally random criss-cross flight + boundary bump physics
+  // Initialize slow, graceful, computationally random criss-cross physics
   if (!stateRef.current || stateRef.current.lastCols !== cols || stateRef.current.lastRows !== rows) {
-    const angle = Math.random() * Math.PI * 2;
-    const speed = 1.6 + Math.random() * 1.4;
+    const heading = Math.random() * Math.PI * 2;
+    const speed = 3.8 + Math.random() * 1.4; // square units per second (~3.5 cols/sec — slow & graceful)
     stateRef.current = {
       cx: Math.random() < 0.5 ? W * 0.14 : W * 0.86,
       cy: Math.random() < 0.5 ? H * 0.18 : H * 0.82,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      z: 0.9 + Math.random() * 0.25, // front/back 3D depth scale
-      vz: (Math.random() - 0.5) * 0.06,
+      heading,
+      turnRate: (Math.random() - 0.5) * 0.4,
+      speed,
+      z: 0.92 + Math.random() * 0.18, // slow front/back 3D depth scale
+      vz: (Math.random() - 0.5) * 0.08,
       flapPhase: Math.random() * Math.PI * 2,
       bumpSquish: 0,
+      lastTime: Date.now(),
       lastFrame: frame,
       lastCols: cols,
       lastRows: rows,
@@ -251,70 +253,69 @@ export default function Butterfly({ width: cols, height: rows, screen, frame = 0
 
   const st = stateRef.current;
   if (st.lastFrame !== frame) {
+    const now = Date.now();
+    const dt = Math.max(0.02, Math.min(0.14, (now - st.lastTime) / 1000));
+    st.lastTime = now;
     st.lastFrame = frame;
 
-    // 1. Random RNG turbulence & sudden criss-cross direction shifts
-    st.vx += (Math.random() - 0.5) * 0.75;
-    st.vy += (Math.random() - 0.5) * 0.75;
-    st.vz += (Math.random() - 0.5) * 0.05;
+    // 1. Smooth, organic random wander steering (no per-frame jitter)
+    st.turnRate = st.turnRate * 0.93 + (Math.random() - 0.5) * 0.32;
+    if (Math.random() < 0.025) {
+      // Occasional gentle random course change to a new diagonal/criss-cross arc
+      st.turnRate += (Math.random() - 0.5) * 1.1;
+    }
+    st.turnRate = Math.max(-0.95, Math.min(0.95, st.turnRate));
+    st.heading += st.turnRate * dt;
 
-    // Occasional sudden random dart in a totally new diagonal/up/down/front/back direction
-    if (Math.random() < 0.08) {
-      const randAngle = Math.random() * Math.PI * 2;
-      const randSpeed = 1.8 + Math.random() * 1.8;
-      st.vx = Math.cos(randAngle) * randSpeed;
-      st.vy = Math.sin(randAngle) * randSpeed;
-      st.vz = (Math.random() - 0.5) * 0.12;
+    // Slow, unhurried speed variation (3.2 to 5.4 square units per second)
+    st.speed += (Math.random() - 0.5) * 0.25;
+    st.speed = Math.max(3.2, Math.min(5.4, st.speed));
+
+    // Gentle front-and-back 3D depth breathing
+    st.vz += (Math.random() - 0.5) * 0.03;
+    st.vz = Math.max(-0.08, Math.min(0.08, st.vz));
+    st.z += st.vz * dt;
+    if (st.z < 0.76) {
+      st.z = 0.76;
+      st.vz = Math.abs(st.vz);
+    } else if (st.z > 1.16) {
+      st.z = 1.16;
+      st.vz = -Math.abs(st.vz);
     }
 
-    // Clamp velocity so it always keeps moving crisply without stalling
-    const spd = Math.hypot(st.vx, st.vy) || 1;
-    const targetSpd = Math.max(1.2, Math.min(3.2, spd));
-    st.vx = (st.vx / spd) * targetSpd;
-    st.vy = (st.vy / spd) * targetSpd;
-
-    // Front-and-back depth oscillation (random 3D zoom in/out)
-    st.vz = Math.max(-0.09, Math.min(0.09, st.vz));
-    st.z += st.vz;
-    if (st.z < 0.68) {
-      st.z = 0.68;
-      st.vz = Math.abs(st.vz) + Math.random() * 0.04;
-    } else if (st.z > 1.22) {
-      st.z = 1.22;
-      st.vz = -Math.abs(st.vz) - Math.random() * 0.04;
-    }
-
-    let nextX = st.cx + st.vx;
-    let nextY = st.cy + st.vy;
+    let vx = Math.cos(st.heading) * st.speed;
+    let vy = Math.sin(st.heading) * st.speed;
+    let nextX = st.cx + vx * dt;
+    let nextY = st.cy + vy * dt;
     let bumped = false;
 
-    // 2. Bounce off outer screen walls with random scatter
+    // 2. Gentle bounce off outer screen walls with random scatter angle
     const padX = 4;
     const padY = 4;
     if (nextX < padX) {
       nextX = padX;
-      st.vx = Math.abs(st.vx) * (0.85 + Math.random() * 0.35);
-      st.vy += (Math.random() - 0.5) * 1.5;
+      vx = Math.abs(vx);
+      vy += (Math.random() - 0.5) * 2.0;
       bumped = true;
     } else if (nextX > W - padX) {
       nextX = W - padX;
-      st.vx = -Math.abs(st.vx) * (0.85 + Math.random() * 0.35);
-      st.vy += (Math.random() - 0.5) * 1.5;
+      vx = -Math.abs(vx);
+      vy += (Math.random() - 0.5) * 2.0;
       bumped = true;
     }
     if (nextY < padY) {
       nextY = padY;
-      st.vy = Math.abs(st.vy) * (0.85 + Math.random() * 0.35);
-      st.vx += (Math.random() - 0.5) * 1.5;
+      vy = Math.abs(vy);
+      vx += (Math.random() - 0.5) * 2.0;
       bumped = true;
     } else if (nextY > H - padY) {
       nextY = H - padY;
-      st.vy = -Math.abs(st.vy) * (0.85 + Math.random() * 0.35);
-      st.vx += (Math.random() - 0.5) * 1.5;
+      vy = -Math.abs(vy);
+      vx += (Math.random() - 0.5) * 2.0;
       bumped = true;
     }
 
-    // 3. Bump & collapse against text/clock boundaries and turn back randomly
+    // 3. Gently bump & fold wings at text/clock boundaries, then turn back in a random direction
     const allRects = bounds.clock
       ? [
           ...bounds.rects,
@@ -327,8 +328,8 @@ export default function Butterfly({ width: cols, height: rows, screen, frame = 0
         ]
       : bounds.rects;
 
-    const wingBufferX = 3.5;
-    const wingBufferY = 3.5;
+    const wingBufferX = 3.2;
+    const wingBufferY = 3.2;
     for (const r of allRects) {
       const rLeft = r.left - wingBufferX;
       const rRight = r.right + wingBufferX;
@@ -342,47 +343,53 @@ export default function Butterfly({ width: cols, height: rows, screen, frame = 0
         const dBottom = Math.abs(rBottom - nextY);
         const minD = Math.min(dLeft, dRight, dTop, dBottom);
 
-        // Reflect off the boundary surface + random scatter so it turns back like a physical bump
         if (minD === dLeft) {
-          nextX = rLeft - 0.5;
-          st.vx = -Math.abs(st.vx) * (0.9 + Math.random() * 0.4);
-          st.vy += (Math.random() - 0.5) * 2.0;
+          nextX = rLeft - 0.2;
+          vx = -Math.abs(vx);
+          vy += (Math.random() - 0.5) * 2.4;
         } else if (minD === dRight) {
-          nextX = rRight + 0.5;
-          st.vx = Math.abs(st.vx) * (0.9 + Math.random() * 0.4);
-          st.vy += (Math.random() - 0.5) * 2.0;
+          nextX = rRight + 0.2;
+          vx = Math.abs(vx);
+          vy += (Math.random() - 0.5) * 2.4;
         } else if (minD === dTop) {
-          nextY = rTop - 0.5;
-          st.vy = -Math.abs(st.vy) * (0.9 + Math.random() * 0.4);
-          st.vx += (Math.random() - 0.5) * 2.0;
+          nextY = rTop - 0.2;
+          vy = -Math.abs(vy);
+          vx += (Math.random() - 0.5) * 2.4;
         } else {
-          nextY = rBottom + 0.5;
-          st.vy = Math.abs(st.vy) * (0.9 + Math.random() * 0.4);
-          st.vx += (Math.random() - 0.5) * 2.0;
+          nextY = rBottom + 0.2;
+          vy = Math.abs(vy);
+          vx += (Math.random() - 0.5) * 2.4;
         }
         bumped = true;
       }
     }
 
+    if (bumped) {
+      st.heading = Math.atan2(vy, vx) + (Math.random() - 0.5) * 0.45;
+      st.turnRate = (Math.random() - 0.5) * 0.5;
+      st.bumpSquish = Math.min(0.75, st.bumpSquish + 0.45);
+    } else {
+      st.bumpSquish = Math.max(0, st.bumpSquish - dt * 1.4);
+    }
+
     st.cx = nextX;
     st.cy = nextY;
-    st.flapPhase += 0.55 + Math.random() * 0.25;
-    if (bumped) {
-      // Collapse wings inward briefly on bump impact
-      st.bumpSquish = 1.0;
-    } else {
-      st.bumpSquish = Math.max(0, st.bumpSquish - 0.35);
-    }
+
+    // Slow, elegant wingbeat (~1.65 rad/s -> one full smooth open/close cycle takes ~3.8 seconds)
+    st.flapPhase += dt * 1.65;
   }
 
   const cx = st.cx;
   const cy = st.cy;
-  const rot = Math.max(-0.35, Math.min(0.35, st.vx * 0.11)) + Math.sin(frame * 0.2) * 0.06;
+  const vxNow = Math.cos(st.heading) * st.speed;
+  const rot = Math.max(-0.28, Math.min(0.28, vxNow * 0.045)) + Math.sin(st.flapPhase * 0.5) * 0.04;
   const baseSize = Math.min(W * 0.14, H * 0.26);
-  const size = Math.max(6.5, Math.min(13.5, baseSize * st.z));
-  const rawFlap = 0.4 + 0.6 * Math.abs(Math.cos(st.flapPhase));
-  // When bumping into a boundary, wings collapse/fold inward before springing back
-  const flap = rawFlap * (1 - 0.55 * st.bumpSquish);
+  const size = Math.max(6.5, Math.min(13.0, baseSize * st.z));
+
+  // Smooth cosine-eased wing opening & closing (glides open, folds softly)
+  const smoothWingWave = 0.5 - 0.5 * Math.cos(st.flapPhase);
+  const rawFlap = 0.36 + 0.64 * smoothWingWave;
+  const flap = rawFlap * (1 - 0.45 * st.bumpSquish);
   const cr = Math.cos(rot);
   const sr = Math.sin(rot);
 

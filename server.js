@@ -16,12 +16,54 @@ import { render } from 'ink';
 import App from './src/App.js';
 import { createRateLimiter } from './src/lib/sessionRateLimiter.js';
 import { askAI, GENERAL_CONTEXT, SCOPED_CONTEXT } from './src/lib/aiClient.js';
+import { lookupVisitorTimeZone } from './src/lib/visitorTimeZone.js';
 
 const { Server } = ssh2;
 
-
 const PORT = process.env.PORT || 2222;
 const HOST_KEY_PATH = process.env.HOST_KEY_PATH || 'keys/host_key';
+
+// Security & DoS protection limits
+const MAX_TOTAL_CLIENTS = 25;
+const MAX_CLIENTS_PER_IP = 3;
+const MAX_CONN_ATTEMPTS_PER_MIN = 12;
+const HANDSHAKE_TIMEOUT_MS = 10 * 1000;
+const IDLE_TIMEOUT_MS = 3 * 60 * 1000;
+const MAX_INPUT_BYTES_PER_SEC = 2048;
+
+const MIN_COLS = 20;
+const MAX_COLS = 220;
+const MIN_ROWS = 10;
+const MAX_ROWS = 70;
+
+const clampCols = (cols) => Math.max(MIN_COLS, Math.min(MAX_COLS, Number(cols) || 100));
+const clampRows = (rows) => Math.max(MIN_ROWS, Math.min(MAX_ROWS, Number(rows) || 30));
+
+let activeTotalClients = 0;
+const activeClientsByIP = new Map();
+const connRateByIP = new Map();
+
+function normalizeIP(raw) {
+  return String(raw || '').replace(/^::ffff:/i, '').split('%')[0].trim() || 'unknown';
+}
+
+function allowNewConnection(ip) {
+  const now = Date.now();
+  if (activeTotalClients >= MAX_TOTAL_CLIENTS) return false;
+  if ((activeClientsByIP.get(ip) || 0) >= MAX_CLIENTS_PER_IP) return false;
+
+  let rate = connRateByIP.get(ip);
+  if (!rate || now - rate.windowStart >= 60 * 1000) {
+    if (!rate && connRateByIP.size >= 2000) {
+      const oldest = connRateByIP.keys().next().value;
+      if (oldest !== undefined) connRateByIP.delete(oldest);
+    }
+    rate = { count: 0, windowStart: now };
+    connRateByIP.set(ip, rate);
+  }
+  rate.count += 1;
+  return rate.count <= MAX_CONN_ATTEMPTS_PER_MIN;
+}
 
 if (!fs.existsSync(HOST_KEY_PATH)) {
   console.error(`Host key not found at ${HOST_KEY_PATH}. Run: npm run keygen`);
@@ -40,6 +82,48 @@ function getTerminalColorDepth(term) {
 const server = new Server(
   { hostKeys: [fs.readFileSync(HOST_KEY_PATH)] },
   (client) => {
+    const clientIP = normalizeIP(client._sock?.remoteAddress);
+
+    // 1. Drop connection floods before SSH handshake completes
+    if (!allowNewConnection(clientIP)) {
+      try { client._sock?.destroy(); } catch (_) {}
+      return;
+    }
+
+    activeTotalClients += 1;
+    activeClientsByIP.set(clientIP, (activeClientsByIP.get(clientIP) || 0) + 1);
+
+    let released = false;
+    const releaseSlot = () => {
+      if (released) return;
+      released = true;
+      activeTotalClients = Math.max(0, activeTotalClients - 1);
+      const rem = (activeClientsByIP.get(clientIP) || 1) - 1;
+      if (rem <= 0) activeClientsByIP.delete(clientIP);
+      else activeClientsByIP.set(clientIP, rem);
+    };
+
+    // Pre-warm IP timezone lookup in the background during SSH handshake
+    lookupVisitorTimeZone(clientIP).catch(() => {});
+
+    // 2. Enforce handshake timeout so idle scanner sockets don't hang around
+    let handshakeTimer = setTimeout(() => {
+      try { client.end(); } catch (_) {}
+      try { client._sock?.destroy(); } catch (_) {}
+    }, HANDSHAKE_TIMEOUT_MS);
+
+    const clearHandshakeTimer = () => {
+      if (handshakeTimer) {
+        clearTimeout(handshakeTimer);
+        handshakeTimer = null;
+      }
+    };
+
+    client.on('close', () => {
+      clearHandshakeTimer();
+      releaseSlot();
+    });
+
     client.on('authentication', (ctx) => ctx.accept()); // anonymous - no real auth
     client.on('ready', () => {
       client.on('session', (accept) => {
@@ -47,39 +131,42 @@ const server = new Server(
         let ptyInfo = null;
         let leaveAlternateScreen = () => {};
         session.on('close', () => leaveAlternateScreen());
-        session.on('pty', (accept, reject, info) => {
-          ptyInfo = info;
-          accept && accept();
+        session.on('pty', (acceptPty, _rejectPty, info) => {
+          ptyInfo = {
+            ...info,
+            cols: clampCols(info?.cols),
+            rows: clampRows(info?.rows),
+          };
+          if (acceptPty) acceptPty();
         });
 
-        session.on('window-change', (accept, reject, info) => {
+        session.on('window-change', (acceptWin, _rejectWin, info) => {
           if (streamRef) {
-            // Keep Ink's full-screen buffer one row taller than the visible PTY
-            // so its renderer can update the screen without clearing it.
-            streamRef.rows = info.rows + 1;
-            streamRef.columns = info.cols;
+            // Clamp dimensions to prevent oversized grid allocation DoS
+            streamRef.rows = clampRows(info?.rows) + 1;
+            streamRef.columns = clampCols(info?.cols);
             streamRef.emit('resize');
           }
-          accept && accept();
+          if (acceptWin) acceptWin();
         });
 
         let streamRef = null;
 
-        session.on('shell', (accept) => {
-          const stream = accept();
+        session.on('shell', (acceptShell) => {
+          clearHandshakeTimer();
+          const stream = acceptShell();
           streamRef = stream;
-          stream.rows = (ptyInfo?.rows || 30) + 1;
-          stream.columns = ptyInfo?.cols || 100;
+          stream.rows = clampRows(ptyInfo?.rows) + 1;
+          stream.columns = clampCols(ptyInfo?.cols);
           stream.isTTY = true;
           stream.setRawMode = () => {}; // ssh2 streams are already raw byte streams
           stream.ref = () => {};
           stream.unref = () => {};
-          
+
           // Dynamically detect terminal color depth based on client's TERM
           const termVal = ptyInfo?.term || 'xterm';
           const detectedDepth = getTerminalColorDepth(termVal);
           stream.getColorDepth = () => detectedDepth;
-
 
           const originalWrite = stream.write;
           stream.write = function (data, encoding, cb) {
@@ -101,20 +188,54 @@ const server = new Server(
             try { stream.write('\x1b[?1049l'); } catch (_) {}
           };
 
-          const rateLimiter = createRateLimiter();
+          const rateLimiter = createRateLimiter(clientIP);
+          let unmounted = false;
+          let idleTimer = null;
+
+          const cleanupAndClose = () => {
+            if (unmounted) return;
+            unmounted = true;
+            if (idleTimer) {
+              clearTimeout(idleTimer);
+              idleTimer = null;
+            }
+            try { unmount(); } catch (_) {}
+            leaveAlternateScreen();
+            try { stream.end(); } catch (_) {}
+            try { client.end(); } catch (_) {}
+          };
+
+          const resetIdleTimer = () => {
+            if (unmounted) return;
+            if (idleTimer) clearTimeout(idleTimer);
+            idleTimer = setTimeout(cleanupAndClose, IDLE_TIMEOUT_MS);
+          };
+
+          // 3. Input flood protection + idle timeout reset on user keystrokes
+          let inputWindowStart = Date.now();
+          let inputBytesInWindow = 0;
+          stream.on('data', (chunk) => {
+            const now = Date.now();
+            if (now - inputWindowStart >= 1000) {
+              inputWindowStart = now;
+              inputBytesInWindow = 0;
+            }
+            inputBytesInWindow += chunk ? chunk.length : 0;
+            if (inputBytesInWindow > MAX_INPUT_BYTES_PER_SEC) {
+              cleanupAndClose();
+              return;
+            }
+            resetIdleTimer();
+          });
 
           const { unmount } = render(
             React.createElement(App, {
-              onQuit: () => {
-                try { unmount(); } catch (_) {}
-                leaveAlternateScreen();
-                stream.end();
-              },
+              onQuit: cleanupAndClose,
               rateLimiter,
               askAI,
               scopedContext: SCOPED_CONTEXT,
               generalContext: GENERAL_CONTEXT,
-              clientIP: client._sock?.remoteAddress || ''
+              clientIP,
             }),
             {
               stdout: stream,
@@ -123,16 +244,16 @@ const server = new Server(
             }
           );
 
+          resetIdleTimer();
 
           stream.on('close', () => {
-            try { unmount(); } catch (_) {}
+            cleanupAndClose();
           });
         });
 
-
         // No real shell / file access - reject everything else.
-        session.on('exec', (accept, reject) => reject());
-        session.on('sftp', (accept, reject) => reject());
+        session.on('exec', (_accept, reject) => reject());
+        session.on('sftp', (_accept, reject) => reject());
       });
     });
     client.on('error', () => {}); // swallow noisy connection resets from scanners

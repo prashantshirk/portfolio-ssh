@@ -8,7 +8,7 @@ import Projects from './screens/Projects.js';
 import Contacts from './screens/Contacts.js';
 import Ask from './screens/Ask.js';
 import useTerminalSize from './lib/useTerminalSize.js';
-import { lookupVisitorTimeZone } from './lib/visitorTimeZone.js';
+import { DEFAULT_TIME_ZONE, lookupVisitorTimeZone } from './lib/visitorTimeZone.js';
 
 const h = React.createElement;
 const NAV_ITEMS = [
@@ -24,7 +24,7 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
   const [themeColor, setThemeColor] = useState(THEME_COLORS[0]);
   const [loading, setLoading] = useState(true);
   const [constructionFrame, setConstructionFrame] = useState(0);
-  const [timeZone, setTimeZone] = useState('Asia/Kolkata');
+  const [timeZone, setTimeZone] = useState(DEFAULT_TIME_ZONE);
   const { width, height } = useTerminalSize();
 
   useEffect(() => {
@@ -33,13 +33,17 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
   }, []);
   useEffect(() => {
     let active = true;
-    lookupVisitorTimeZone(clientIP).then((zone) => {
-      if (active && zone) setTimeZone(zone);
-    });
+    lookupVisitorTimeZone(clientIP)
+      .then((zone) => {
+        if (active) setTimeZone(zone || DEFAULT_TIME_ZONE);
+      })
+      .catch(() => {
+        if (active) setTimeZone(DEFAULT_TIME_ZONE);
+      });
     return () => { active = false; };
   }, [clientIP]);
   useEffect(() => {
-    const timer = setInterval(() => setConstructionFrame((frame) => frame + 1), 90);
+    const timer = setInterval(() => setConstructionFrame((frame) => frame + 1), 70);
     return () => clearInterval(timer);
   }, []);
 

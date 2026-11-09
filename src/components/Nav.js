@@ -7,7 +7,7 @@ const LED_VIEWPORT_WIDTH = 20;
 const LED_TRACK = 'Under construction        ';
 
 function getLedSlice(frame) {
-  const step = Math.floor(frame / 2);
+  const step = Math.floor(frame / 3);
   const len = LED_TRACK.length;
   const start = ((step % len) + len) % len;
   let inner = '';
