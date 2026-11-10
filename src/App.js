@@ -6,6 +6,7 @@ import LoadingScreen from './components/LoadingScreen.js';
 import Home from './screens/Home.js';
 import Projects from './screens/Projects.js';
 import Contacts from './screens/Contacts.js';
+import Watch from './screens/Watch.js';
 import Ask from './screens/Ask.js';
 import useTerminalSize from './lib/useTerminalSize.js';
 import { DEFAULT_TIME_ZONE, lookupVisitorTimeZone } from './lib/visitorTimeZone.js';
@@ -15,6 +16,7 @@ const NAV_ITEMS = [
   { label: 'About', value: 'about' },
   { label: 'Links', value: 'links' },
   { label: 'Projects', value: 'projects' },
+  { label: 'Watch', value: 'watch' },
   { label: 'Ask', value: 'ask' },
 ];
 const THEME_COLORS = ['#FF5A00', '#38BDF8'];
@@ -100,6 +102,7 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
     scopedContext,
     generalContext,
     onBypassUnlocked,
+    isStreamBusy,
     timeZone,
   };
   const content = screen === 'about'
@@ -108,7 +111,9 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
       ? h(Contacts, screenProps)
       : screen === 'projects'
         ? h(Projects, screenProps)
-        : h(Ask, screenProps);
+        : screen === 'watch'
+          ? h(Watch, screenProps)
+          : h(Ask, screenProps);
 
   if (loading) return h(Box, { width, height, padding: 1, flexDirection: 'column', overflow: 'hidden' },
     h(LoadingScreen, { width: Math.max(20, width - 2), height: Math.max(8, height - 2), themeColor }));
@@ -118,7 +123,7 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
     h(Nav, { items: NAV_ITEMS, activeIndex, themeColor, width: Math.max(20, width - 2), constructionFrame }),
     h(Box, { width: Math.max(20, width - 2), flexDirection: 'column', flexGrow: 1, overflow: 'hidden' },
       h(Box, { width: Math.max(20, width - 2), flexDirection: 'column', flexGrow: 1, justifyContent: 'center', alignItems: 'center' }, content),
-      h(Butterfly, { width: Math.max(20, width - 2), height: Math.max(6, height - 3), screen, frame: constructionFrame, themeColor })),
+      screen === 'watch' ? null : h(Butterfly, { width: Math.max(20, width - 2), height: Math.max(6, height - 3), screen, frame: constructionFrame, themeColor })),
     h(Box, { width: Math.max(20, width - 2), flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
       h(Box, { flexGrow: 1 }, h(Text, { color: '#77736F' }, 'v3.0.0')),
       width >= 54 ? h(Box, { flexDirection: 'row', justifyContent: 'center' },
