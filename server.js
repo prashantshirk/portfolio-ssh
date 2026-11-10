@@ -201,8 +201,28 @@ const server = new Server(
             }
             try { unmount(); } catch (_) {}
             leaveAlternateScreen();
-            try { stream.end(); } catch (_) {}
-            try { client.end(); } catch (_) {}
+
+            // Send clean channel exit status 0 so OpenSSH terminates gracefully
+            // without printing "Received disconnect from <IP> port 22:11:"
+            try {
+              if (typeof stream.exit === 'function') {
+                stream.exit(0);
+              }
+              stream.end();
+            } catch (_) {}
+
+            const disconnectTimer = setTimeout(() => {
+              try { client.end(); } catch (_) {}
+              try { client._sock?.destroy(); } catch (_) {}
+            }, 300);
+
+            stream.once('close', () => {
+              clearTimeout(disconnectTimer);
+              setTimeout(() => {
+                try { client.end(); } catch (_) {}
+                try { client._sock?.destroy(); } catch (_) {}
+              }, 50);
+            });
           };
 
           const resetIdleTimer = () => {
