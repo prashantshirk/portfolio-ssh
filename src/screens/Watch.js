@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import fs from 'fs';
 import path from 'path';
@@ -32,6 +32,7 @@ export default function Watch({
   const [videoIndex, setVideoIndex] = useState(0);
   const [frameIndex, setFrameIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [speedMs, setSpeedMs] = useState(260); // Default slow 260ms (~3.8 FPS) for calm, zero-flicker rendering
 
   const rawData = getVideoData();
 
@@ -45,7 +46,6 @@ export default function Watch({
   const currentVideo = playlist[videoIndex] || playlist[0] || null;
 
   // Responsive tier selection calibrated for 16:9 aspect ratio at 0.5 char cell aspect
-  // Standard (64x18) fits comfortably in standard 80x24 terminal with zero vertical scroll
   let tierKey = 'compact';
   if (terminalWidth >= 102 && terminalHeight >= 33 && currentVideo?.tiers?.xlarge) {
     tierKey = 'xlarge'; // 96x27
@@ -71,15 +71,17 @@ export default function Watch({
       return;
     }
     if (input === ' ') {
-      lastTickRef.current = Date.now();
       setIsPlaying((prev) => !prev);
       return;
     }
     if (input === 'r') {
-      playheadRef.current = 0;
-      lastTickRef.current = Date.now();
       setFrameIndex(0);
       setIsPlaying(true);
+      return;
+    }
+    // Toggle playback speed (Slow: 260ms ~3.8 FPS -> Ultra Slow: 380ms ~2.6 FPS -> Fast: 180ms ~5.5 FPS)
+    if (input === 's') {
+      setSpeedMs((prev) => (prev === 260 ? 380 : prev === 380 ? 180 : 260));
       return;
     }
     // Switch to next video track
@@ -109,13 +111,8 @@ export default function Watch({
     }
   });
 
-  const playheadRef = useRef(0);
-  const lastTickRef = useRef(Date.now());
-
-  // Reset playhead when switching videos
+  // Reset frame when switching videos
   useEffect(() => {
-    playheadRef.current = 0;
-    lastTickRef.current = Date.now();
     setFrameIndex(0);
   }, [videoIndex]);
 
@@ -127,62 +124,54 @@ export default function Watch({
     };
   }, []);
 
-  // Real-time wall-clock playback with TCP socket backpressure frame-skipping
-  // Automatically drops frames when network latency/congestion is detected,
-  // preventing buffer bloat and burst stutter over slow SSH connections
+  // Low-cadence, smooth step sequencer with TCP backpressure frame-skipping
   useEffect(() => {
     if (!isPlaying || totalFrames === 0) return;
-    lastTickRef.current = Date.now();
 
     const interval = setInterval(() => {
-      const now = Date.now();
-      const deltaSec = (now - lastTickRef.current) / 1000;
-      lastTickRef.current = now;
-
-      const dur = currentVideo?.durationSec || 5;
-      playheadRef.current += deltaSec;
-
-      // When current video finishes, advance seamlessly to next video in playlist
-      if (playheadRef.current >= dur) {
-        playheadRef.current = 0;
-        if (playlist.length > 1) {
-          setVideoIndex((v) => (v + 1) % playlist.length);
-        }
-        setFrameIndex(0);
+      // Check TCP socket backpressure: drop frame when kernel buffer has queued packets
+      if (isStreamBusy && isStreamBusy()) {
         return;
       }
 
-      // If the TCP socket / network buffer is congested, DROP THIS FRAME!
-      // The internal playhead has already advanced to the current timestamp,
-      // so when the connection clears, we immediately render the current frame
-      // instead of playing a delayed backlog of old frames.
-      if (isStreamBusy && isStreamBusy()) {
-        return; // Drop frame!
-      }
-
-      const targetFrame = Math.min(totalFrames - 1, Math.floor((playheadRef.current / dur) * totalFrames));
-      setFrameIndex(targetFrame);
-    }, 130);
+      setFrameIndex((prev) => {
+        if (prev + 1 >= totalFrames) {
+          // Current video completed -> advance to next video in playlist
+          if (playlist.length > 1) {
+            setVideoIndex((v) => (v + 1) % playlist.length);
+          }
+          return 0;
+        }
+        return prev + 1;
+      });
+    }, speedMs);
 
     return () => clearInterval(interval);
-  }, [isPlaying, totalFrames, isStreamBusy, playlist.length, currentVideo?.durationSec]);
+  }, [isPlaying, totalFrames, isStreamBusy, playlist.length, speedMs]);
 
   const currentLines = frames[frameIndex] || [];
   const cols = tier?.cols || 64;
-  const currentSec = Math.floor((frameIndex / totalFrames) * (currentVideo?.durationSec || 5));
-  const totalSec = currentVideo?.durationSec || 5;
+
+  const totalSec = Math.round((totalFrames * speedMs) / 1000);
+  const currentSec = Math.floor((frameIndex * speedMs) / 1000);
+  const formatTime = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  };
 
   const barLength = Math.max(6, Math.min(16, Math.floor(cols / 5)));
   const barFilled = Math.round((frameIndex / Math.max(1, totalFrames - 1)) * barLength);
   const progressBar = '━'.repeat(barFilled) + '─'.repeat(Math.max(0, barLength - barFilled));
 
+  const speedLabel = speedMs === 260 ? '3.8fps' : speedMs === 380 ? '2.6fps' : '5.5fps';
   const hintText = cols >= 78
     ? (playlist.length > 1
-        ? '[space] pause  [n/←→] switch  [r] restart  [esc] back'
-        : '[space] pause  [r] restart  [esc] back')
+        ? `[space] pause  [s] speed (${speedLabel})  [n/←→] switch  [esc] back`
+        : `[space] pause  [s] speed (${speedLabel})  [r] restart  [esc] back`)
     : (playlist.length > 1
-        ? 'space:pause  n/←→:next  esc:back'
-        : 'space:pause  r:restart  esc:back');
+        ? `space:pause  s:${speedLabel}  n/←→:next  esc:back`
+        : `space:pause  s:${speedLabel}  r:restart  esc:back`);
 
   return h(
     Box,
@@ -248,7 +237,7 @@ export default function Watch({
         Box,
         null,
         h(Text, { color: themeColor, bold: true }, isPlaying ? '▶ ' : '⏸ '),
-        h(Text, { color: '#F3EBDD' }, `0:0${currentSec}/0:0${totalSec} `),
+        h(Text, { color: '#F3EBDD' }, `${formatTime(currentSec)}/${formatTime(totalSec)} `),
         h(Text, { color: themeColor }, `[${progressBar}]`)
       ),
       h(
