@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Box, Text, useInput } from 'ink';
-import { terminalLink } from '../lib/terminalLink.js';
 
 const h = React.createElement;
 
@@ -87,8 +86,7 @@ const formatLink = (label, url, maxWidth) => {
   const value = formatUrl(url);
   const chunkWidth = Math.max(8, maxWidth - prefix.length);
   const chunks = value.match(new RegExp('.{1,' + chunkWidth + '}', 'g')) || [''];
-  const formatted = chunks[0] + chunks.slice(1).map((chunk) => '\n  ' + chunk).join('');
-  return prefix + terminalLink(formatted, url);
+  return prefix + chunks[0] + chunks.slice(1).map((chunk) => '\n  ' + chunk).join('');
 };
 
 const cleanText = (str) => {
@@ -137,7 +135,7 @@ const wrapTitle = (title, isSelected, maxLength) => {
   return indentedLines.join('\n');
 };
 
-export default function Projects({ onBack, themeColor = '#E0533C', terminalWidth = 80 }) {
+export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E0533C', terminalWidth = 80 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeProject, setActiveProject] = useState(null);
   const width = Math.max(20, Math.min(55, terminalWidth - 2));
@@ -145,8 +143,9 @@ export default function Projects({ onBack, themeColor = '#E0533C', terminalWidth
 
   useInput((input, key) => {
     if (activeProject) {
-      if (key.escape || input === 'b') {
+      if (key.leftArrow || key.escape || input === 'b') {
         setActiveProject(null);
+        if (onProjectOpenChange) onProjectOpenChange(false);
       }
     } else {
       if (key.upArrow) {
@@ -155,6 +154,7 @@ export default function Projects({ onBack, themeColor = '#E0533C', terminalWidth
         setSelectedIndex((prev) => (prev + 1) % ALL_PROJECTS.length);
       } else if (key.return) {
         setActiveProject(ALL_PROJECTS[selectedIndex]);
+        if (onProjectOpenChange) onProjectOpenChange(true);
       } else if (key.escape || input === 'b') {
         onBack();
       }
@@ -172,12 +172,12 @@ export default function Projects({ onBack, themeColor = '#E0533C', terminalWidth
           h(Text, null, wordWrap(cleanText(activeProject.longDesc), textWidth))
         ),
         hasLinks ? h(Box, { marginTop: 1, flexDirection: 'column' },
-          activeProject.viewUrl ? h(Text, { color: themeColor, underline: true }, formatLink('View', activeProject.viewUrl, textWidth)) : null,
-          activeProject.githubUrl ? h(Text, { color: themeColor, underline: true }, formatLink('Code', activeProject.githubUrl, textWidth)) : null
+          activeProject.viewUrl ? h(Text, { color: themeColor }, formatLink('View', activeProject.viewUrl, textWidth)) : null,
+          activeProject.githubUrl ? h(Text, { color: themeColor }, formatLink('Code', activeProject.githubUrl, textWidth)) : null
         ) : null
       ),
       h(Box, { marginTop: 2 },
-        h(Text, { dimColor: true }, '[esc] back')
+        h(Text, { dimColor: true }, '[← / esc] back to projects')
       )
     );
   }

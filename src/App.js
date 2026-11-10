@@ -21,6 +21,7 @@ const THEME_COLORS = ['#FF5A00', '#38BDF8'];
 
 export default function App({ onQuit, rateLimiter, askAI, scopedContext, generalContext, clientIP, isStreamBusy }) {
   const [screen, setScreen] = useState('about');
+  const [isProjectOpen, setIsProjectOpen] = useState(false);
   const [themeColor, setThemeColor] = useState(THEME_COLORS[0]);
   const [loading, setLoading] = useState(true);
   const [constructionFrame, setConstructionFrame] = useState(0);
@@ -63,25 +64,34 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
       setThemeColor((prev) => THEME_COLORS[(THEME_COLORS.indexOf(prev) + 1) % THEME_COLORS.length]);
       return;
     }
-    // Only switch tabs with Left/Right arrows on non-input screens (or Tab on any screen)
-    if (key.tab || (screen !== 'ask' && (key.leftArrow || key.rightArrow))) {
+    // Only switch tabs with Left/Right arrows on non-input screens when not inside project details (or Tab on any screen)
+    if (key.tab || (screen !== 'ask' && !(screen === 'projects' && isProjectOpen) && (key.leftArrow || key.rightArrow))) {
       const current = Math.max(0, NAV_ITEMS.findIndex((item) => item.value === screen));
       const forward = key.tab ? !key.shift : key.rightArrow;
       const next = (current + (forward ? 1 : -1) + NAV_ITEMS.length) % NAV_ITEMS.length;
       setScreen(NAV_ITEMS[next].value);
+      setIsProjectOpen(false);
       return;
     }
     if (key.escape || (key.backspace && screen !== 'ask')) {
       setScreen('about');
+      setIsProjectOpen(false);
       return;
     }
   });
 
-  const handleNavigate = (value) => value === 'quit' ? onQuit() : setScreen(value);
+  const handleNavigate = (value) => {
+    setIsProjectOpen(false);
+    return value === 'quit' ? onQuit() : setScreen(value);
+  };
   const onBypassUnlocked = () => setThemeColor('#38BDF8');
   const screenProps = {
     onNavigate: handleNavigate,
-    onBack: () => setScreen('about'),
+    onBack: () => {
+      setIsProjectOpen(false);
+      setScreen('about');
+    },
+    onProjectOpenChange: setIsProjectOpen,
     themeColor,
     terminalWidth: width,
     terminalHeight: height,

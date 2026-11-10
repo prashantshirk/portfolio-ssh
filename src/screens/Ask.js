@@ -11,6 +11,25 @@ const sanitizeText = (str) => {
   return str.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
 };
 
+const wrapText = (text, maxLength) => {
+  if (!text) return '';
+  const lines = [];
+  for (const rawLine of text.split('\n')) {
+    const words = rawLine.split(' ');
+    let current = '';
+    for (const w of words) {
+      if (current && (current.length + w.length + 1) > maxLength) {
+        lines.push(current);
+        current = w;
+      } else {
+        current = current ? `${current} ${w}` : w;
+      }
+    }
+    if (current) lines.push(current);
+  }
+  return lines.join('\n');
+};
+
 export default function Ask({
   onBack,
   askAI,
@@ -20,39 +39,33 @@ export default function Ask({
   onBypassUnlocked,
   themeColor = '#E0533C',
   terminalWidth = 80,
-  terminalHeight = 24,
 }) {
   const [query, setQuery] = useState('');
   const [history, setHistory] = useState([]);
-  const [scrollOffset, setScrollOffset] = useState(0);
+  const [viewIndex, setViewIndex] = useState(0);
   const [isThinking, setIsThinking] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [statusColor, setStatusColor] = useState('red');
   const [askCount, setAskCount] = useState(0);
 
   const width = Math.max(20, Math.min(64, terminalWidth - 4));
-  const maxVisiblePairs = Math.max(2, Math.min(6, Math.floor((terminalHeight - 11) / 4)));
-  const maxScroll = Math.max(0, history.length - maxVisiblePairs);
 
   useInput((input, key) => {
     if (key.escape) {
       onBack();
       return;
     }
-    if (key.upArrow) {
-      setScrollOffset((prev) => Math.min(maxScroll, prev + 1));
+
+    // Left/Right arrow when query is empty, or Up/Down arrow anytime:
+    const isNavLeft = (query.length === 0 && key.leftArrow) || key.upArrow || key.pageUp;
+    const isNavRight = (query.length === 0 && key.rightArrow) || key.downArrow || key.pageDown;
+
+    if (isNavLeft && history.length > 0) {
+      setViewIndex((prev) => Math.max(0, prev - 1));
       return;
     }
-    if (key.downArrow) {
-      setScrollOffset((prev) => Math.max(0, prev - 1));
-      return;
-    }
-    if (key.pageUp) {
-      setScrollOffset((prev) => Math.min(maxScroll, prev + 2));
-      return;
-    }
-    if (key.pageDown) {
-      setScrollOffset((prev) => Math.max(0, prev - 2));
+    if (isNavRight && history.length > 0) {
+      setViewIndex((prev) => Math.min(history.length - 1, prev + 1));
       return;
     }
   });
@@ -63,7 +76,6 @@ export default function Ask({
 
     setQuery('');
     setStatusMsg('');
-    setScrollOffset(0); // auto-scroll to latest response
 
     // 1. Check bypass code
     if (rateLimiter.tryBypass(inputVal)) {
@@ -98,52 +110,67 @@ export default function Ask({
       const context = rateLimiter.isBypassed() ? generalContext : scopedContext;
       const maxTokens = rateLimiter.isBypassed() ? 2000 : 300;
       const answer = await askAI(inputVal, context, maxTokens);
-      setHistory((prev) => [
-        ...prev,
-        { question: inputVal, answer: sanitizeText(answer) },
-      ]);
+      const cleanAns = sanitizeText(answer);
+      setHistory((prev) => {
+        const next = [...prev, { question: inputVal, answer: cleanAns }];
+        setViewIndex(next.length - 1);
+        return next;
+      });
     } catch (err) {
-      setHistory((prev) => [
-        ...prev,
-        { question: inputVal, answer: 'Error communicating with AI client' },
-      ]);
+      setHistory((prev) => {
+        const next = [...prev, { question: inputVal, answer: 'Error communicating with AI client' }];
+        setViewIndex(next.length - 1);
+        return next;
+      });
     } finally {
       setIsThinking(false);
     }
   };
 
-  const endIdx = Math.max(0, history.length - scrollOffset);
-  const startIdx = Math.max(0, endIdx - maxVisiblePairs);
-  const visibleHistory = history.slice(startIdx, endIdx);
+  const currentItem = history.length > 0 && history[viewIndex] ? history[viewIndex] : null;
 
   return h(
     Box,
     { flexDirection: 'column', padding: 1, width },
     h(Text, { bold: true, color: '#F3EBDD' }, 'Ask'),
-    h(Box, { marginTop: 1, flexDirection: 'column' },
-      h(Text, null, rateLimiter.isBypassed() ? 'General assistant mode enabled for this session.' : 'Ask a question about Prashant, or enter the bypass code.')
-    ),
 
-    // Older messages scroll indicator
-    startIdx > 0 &&
-      h(Box, { marginTop: 1 },
-        h(Text, { dimColor: true }, `▲ ${startIdx} older question${startIdx > 1 ? 's' : ''} above (use [↑] to scroll)`)
-      ),
-
-    // Scrollable chat history list
-    ...visibleHistory.map((item, idx) =>
+    !currentItem &&
       h(
         Box,
-        { key: `msg-${startIdx + idx}`, flexDirection: 'column', marginTop: 1 },
-        h(Text, { color: themeColor, bold: true }, `Q: ${sanitizeText(item.question)}`),
-        h(Text, null, item.answer)
-      )
-    ),
+        { marginTop: 1, flexDirection: 'column' },
+        h(
+          Text,
+          null,
+          rateLimiter.isBypassed()
+            ? 'General assistant mode enabled for this session.'
+            : 'Ask a question about Prashant, or enter the bypass code.'
+        )
+      ),
 
-    // Newer messages scroll indicator
-    scrollOffset > 0 &&
-      h(Box, { marginTop: 1 },
-        h(Text, { color: themeColor }, `▼ ${scrollOffset} newer question${scrollOffset > 1 ? 's' : ''} below (use [↓] to scroll)`)
+    currentItem &&
+      h(
+        Box,
+        { flexDirection: 'column', marginTop: 1 },
+        h(
+          Box,
+          { flexDirection: 'row', justifyContent: 'space-between' },
+          h(Text, { color: themeColor, bold: true }, `[Question ${viewIndex + 1} of ${history.length}]`),
+          h(
+            Text,
+            { dimColor: true },
+            `${viewIndex > 0 ? '← prev' : '      '}  ${viewIndex < history.length - 1 ? 'next →' : '      '}`
+          )
+        ),
+        h(
+          Box,
+          { marginTop: 1 },
+          h(Text, { color: themeColor, bold: true }, `Q: ${sanitizeText(currentItem.question)}`)
+        ),
+        h(
+          Box,
+          { marginTop: 1 },
+          h(Text, null, wrapText(currentItem.answer, width - 2))
+        )
       ),
 
     isThinking &&
@@ -160,7 +187,6 @@ export default function Ask({
         h(Text, { color: statusColor, bold: true }, statusMsg)
       ),
 
-    // Text Input field (disabled/hidden prompt while thinking)
     !isThinking &&
       h(
         Box,
@@ -179,7 +205,13 @@ export default function Ask({
     h(
       Box,
       { marginTop: 2, flexDirection: 'row' },
-      h(Text, { dimColor: true }, history.length > maxVisiblePairs ? '[↑/↓] scroll chat   [esc] back' : '[esc] back')
+      h(
+        Text,
+        { dimColor: true },
+        history.length > 1
+          ? '[← / →] browse questions   [esc] back'
+          : '[esc] back'
+      )
     )
   );
 }
