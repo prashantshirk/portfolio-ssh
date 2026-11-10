@@ -173,6 +173,22 @@ const server = new Server(
           stream.on('drain', () => {
             streamBusy = false;
           });
+          if (client._sock) {
+            client._sock.on('drain', () => {
+              streamBusy = false;
+            });
+          }
+
+          const checkStreamBusy = () => {
+            if (streamBusy) return true;
+            const sock = client._sock;
+            if (!sock) return false;
+            // Check real TCP socket kernel send buffer
+            if (sock.bufferSize > 2048 || sock.writableLength > 2048 || sock.writableNeedDrain) {
+              return true;
+            }
+            return false;
+          };
 
           const originalWrite = stream.write;
           stream.write = function (data, encoding, cb) {
@@ -294,7 +310,7 @@ const server = new Server(
               scopedContext: SCOPED_CONTEXT,
               generalContext: GENERAL_CONTEXT,
               clientIP,
-              isStreamBusy: () => streamBusy,
+              isStreamBusy: checkStreamBusy,
             }),
             {
               stdout: stream,

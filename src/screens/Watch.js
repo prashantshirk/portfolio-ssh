@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Box, Text, useInput } from 'ink';
 import fs from 'fs';
 import path from 'path';
@@ -71,10 +71,13 @@ export default function Watch({
       return;
     }
     if (input === ' ') {
+      lastTickRef.current = Date.now();
       setIsPlaying((prev) => !prev);
       return;
     }
     if (input === 'r') {
+      playheadRef.current = 0;
+      lastTickRef.current = Date.now();
       setFrameIndex(0);
       setIsPlaying(true);
       return;
@@ -106,6 +109,16 @@ export default function Watch({
     }
   });
 
+  const playheadRef = useRef(0);
+  const lastTickRef = useRef(Date.now());
+
+  // Reset playhead when switching videos
+  useEffect(() => {
+    playheadRef.current = 0;
+    lastTickRef.current = Date.now();
+    setFrameIndex(0);
+  }, [videoIndex]);
+
   // Hide terminal cursor while video is playing to eliminate cursor strobe flicker
   useEffect(() => {
     try { process.stdout?.write?.('\x1b[?25l'); } catch (_) {}
@@ -114,27 +127,45 @@ export default function Watch({
     };
   }, []);
 
-  // 8 FPS (125ms) playback loop - optimal sweet spot for truecolor ANSI rendering over SSH
-  // Avoids network buffer saturation and eliminates frame tearing/flickering
+  // Real-time wall-clock playback with TCP socket backpressure frame-skipping
+  // Automatically drops frames when network latency/congestion is detected,
+  // preventing buffer bloat and burst stutter over slow SSH connections
   useEffect(() => {
     if (!isPlaying || totalFrames === 0) return;
+    lastTickRef.current = Date.now();
+
     const interval = setInterval(() => {
-      if (isStreamBusy && isStreamBusy()) {
-        return; // drop frame during network congestion
-      }
-      setFrameIndex((prev) => {
-        if (prev + 1 >= totalFrames) {
-          // Current video completed -> advance to next video in playlist!
-          if (playlist.length > 1) {
-            setVideoIndex((v) => (v + 1) % playlist.length);
-          }
-          return 0;
+      const now = Date.now();
+      const deltaSec = (now - lastTickRef.current) / 1000;
+      lastTickRef.current = now;
+
+      const dur = currentVideo?.durationSec || 5;
+      playheadRef.current += deltaSec;
+
+      // When current video finishes, advance seamlessly to next video in playlist
+      if (playheadRef.current >= dur) {
+        playheadRef.current = 0;
+        if (playlist.length > 1) {
+          setVideoIndex((v) => (v + 1) % playlist.length);
         }
-        return prev + 1;
-      });
-    }, 125);
+        setFrameIndex(0);
+        return;
+      }
+
+      // If the TCP socket / network buffer is congested, DROP THIS FRAME!
+      // The internal playhead has already advanced to the current timestamp,
+      // so when the connection clears, we immediately render the current frame
+      // instead of playing a delayed backlog of old frames.
+      if (isStreamBusy && isStreamBusy()) {
+        return; // Drop frame!
+      }
+
+      const targetFrame = Math.min(totalFrames - 1, Math.floor((playheadRef.current / dur) * totalFrames));
+      setFrameIndex(targetFrame);
+    }, 130);
+
     return () => clearInterval(interval);
-  }, [isPlaying, totalFrames, isStreamBusy, playlist.length]);
+  }, [isPlaying, totalFrames, isStreamBusy, playlist.length, currentVideo?.durationSec]);
 
   const currentLines = frames[frameIndex] || [];
   const cols = tier?.cols || 64;

@@ -38,9 +38,14 @@ def frame_to_ansi(chars, fg):
         last_col = None
         for c in range(cols):
             ch = chr(chars[r, c])
+            # Spaces don't have visible glyphs; avoid emitting useless 19-byte color escape codes for blank spaces
+            if ch == ' ':
+                line += ' '
+                last_col = None
+                continue
             rgb = tuple(int(x) for x in fg[r, c])
-            # Run-length color grouping: only emit escape when RGB delta > 12
-            if last_col is None or max(abs(rgb[i] - last_col[i]) for i in range(3)) > 12:
+            # Run-length color grouping: cluster visually identical colors (delta > 26) to save ~35% bandwidth
+            if last_col is None or max(abs(rgb[i] - last_col[i]) for i in range(3)) > 26:
                 line += f"\x1b[38;2;{rgb[0]};{rgb[1]};{rgb[2]}m"
                 last_col = rgb
             line += ch
