@@ -19,7 +19,7 @@ const NAV_ITEMS = [
 ];
 const THEME_COLORS = ['#FF5A00', '#38BDF8'];
 
-export default function App({ onQuit, rateLimiter, askAI, scopedContext, generalContext, clientIP }) {
+export default function App({ onQuit, rateLimiter, askAI, scopedContext, generalContext, clientIP, isStreamBusy }) {
   const [screen, setScreen] = useState('about');
   const [themeColor, setThemeColor] = useState(THEME_COLORS[0]);
   const [loading, setLoading] = useState(true);
@@ -42,10 +42,17 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
       });
     return () => { active = false; };
   }, [clientIP]);
+
+  // Redraw loop: smooth 105ms (~9.5 FPS) with automatic TCP socket backpressure frame-skipping
   useEffect(() => {
-    const timer = setInterval(() => setConstructionFrame((frame) => frame + 1), 70);
+    const timer = setInterval(() => {
+      if (isStreamBusy && isStreamBusy()) {
+        return; // drop frame when client's network buffer is lagging
+      }
+      setConstructionFrame((frame) => frame + 1);
+    }, 105);
     return () => clearInterval(timer);
-  }, []);
+  }, [isStreamBusy]);
 
   useInput((input, key) => {
     if ((key.ctrl && input === 'c') || (input === 'q' && screen !== 'ask')) {

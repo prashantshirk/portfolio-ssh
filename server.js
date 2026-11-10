@@ -168,16 +168,38 @@ const server = new Server(
           const detectedDepth = getTerminalColorDepth(termVal);
           stream.getColorDepth = () => detectedDepth;
 
+          // Track socket backpressure to relieve slow/laggy connections
+          let streamBusy = false;
+          stream.on('drain', () => {
+            streamBusy = false;
+          });
+
           const originalWrite = stream.write;
           stream.write = function (data, encoding, cb) {
+            let str = '';
             if (typeof data === 'string') {
-              data = data.replace(/\r?\n/g, '\r\n');
+              str = data.replace(/\r?\n/g, '\r\n');
             } else if (Buffer.isBuffer(data)) {
-              let str = data.toString('utf8');
-              str = str.replace(/\r?\n/g, '\r\n');
-              data = Buffer.from(str, 'utf8');
+              str = data.toString('utf8').replace(/\r?\n/g, '\r\n');
+            } else {
+              const res = originalWrite.call(this, data, encoding, cb);
+              if (!res) streamBusy = true;
+              return res;
             }
-            return originalWrite.call(this, data, encoding, cb);
+
+            // DEC Mode 2026: Synchronized Update
+            // Wraps terminal UI frame diffs in \x1b[?2026h ... \x1b[?2026l to guarantee atomic double-buffered redraws
+            if (str.length > 40 && (str.includes('\x1b[') || str.includes('\x1bM'))) {
+              if (!str.startsWith('\x1b[?2026h') && !str.includes('\x1b[?1049')) {
+                str = `\x1b[?2026h${str}\x1b[?2026l`;
+              }
+            }
+
+            const ok = originalWrite.call(this, str, 'utf8', cb);
+            if (!ok) {
+              streamBusy = true;
+            }
+            return ok;
           };
 
           stream.write('\x1b[?1049h\x1b[2J\x1b[H');
@@ -256,6 +278,7 @@ const server = new Server(
               scopedContext: SCOPED_CONTEXT,
               generalContext: GENERAL_CONTEXT,
               clientIP,
+              isStreamBusy: () => streamBusy,
             }),
             {
               stdout: stream,

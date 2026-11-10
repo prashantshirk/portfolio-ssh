@@ -186,9 +186,9 @@ export default function Home({ terminalWidth = 80, terminalHeight = 24, timeZone
           clearInterval(timer);
           return count;
         }
-        return count + 1;
+        return Math.min(storyLength, count + 2);
       });
-    }, 24);
+    }, 45);
     return () => clearInterval(timer);
   }, [storyLength]);
 
