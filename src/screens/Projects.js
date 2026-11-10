@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Text, useInput } from 'ink';
+import { terminalLink } from '../lib/terminalLink.js';
 
 const h = React.createElement;
 
@@ -86,7 +87,8 @@ const formatLink = (label, url, maxWidth) => {
   const value = formatUrl(url);
   const chunkWidth = Math.max(8, maxWidth - prefix.length);
   const chunks = value.match(new RegExp('.{1,' + chunkWidth + '}', 'g')) || [''];
-  return prefix + chunks[0] + chunks.slice(1).map((chunk) => '\n  ' + chunk).join('');
+  const formatted = chunks[0] + chunks.slice(1).map((chunk) => '\n  ' + chunk).join('');
+  return prefix + terminalLink(formatted, url);
 };
 
 const cleanText = (str) => {
@@ -170,8 +172,8 @@ export default function Projects({ onBack, themeColor = '#E0533C', terminalWidth
           h(Text, null, wordWrap(cleanText(activeProject.longDesc), textWidth))
         ),
         hasLinks ? h(Box, { marginTop: 1, flexDirection: 'column' },
-          activeProject.viewUrl ? h(Text, { color: themeColor }, formatLink('View', activeProject.viewUrl, textWidth)) : null,
-          activeProject.githubUrl ? h(Text, { color: themeColor }, formatLink('Code', activeProject.githubUrl, textWidth)) : null
+          activeProject.viewUrl ? h(Text, { color: themeColor, underline: true }, formatLink('View', activeProject.viewUrl, textWidth)) : null,
+          activeProject.githubUrl ? h(Text, { color: themeColor, underline: true }, formatLink('Code', activeProject.githubUrl, textWidth)) : null
         ) : null
       ),
       h(Box, { marginTop: 2 },
