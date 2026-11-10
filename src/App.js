@@ -61,14 +61,20 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
     }
     if (input === 't' && screen !== 'ask') {
       setThemeColor((prev) => THEME_COLORS[(THEME_COLORS.indexOf(prev) + 1) % THEME_COLORS.length]);
+      return;
     }
-    if (key.leftArrow || key.rightArrow || (screen === 'ask' && (key.upArrow || key.downArrow))) {
+    // Only switch tabs with Left/Right arrows on non-input screens (or Tab on any screen)
+    if (key.tab || (screen !== 'ask' && (key.leftArrow || key.rightArrow))) {
       const current = Math.max(0, NAV_ITEMS.findIndex((item) => item.value === screen));
-      const forward = key.rightArrow || key.downArrow;
+      const forward = key.tab ? !key.shift : key.rightArrow;
       const next = (current + (forward ? 1 : -1) + NAV_ITEMS.length) % NAV_ITEMS.length;
       setScreen(NAV_ITEMS[next].value);
+      return;
     }
-    if (key.escape || key.backspace) setScreen('about');
+    if (key.escape || (key.backspace && screen !== 'ask')) {
+      setScreen('about');
+      return;
+    }
   });
 
   const handleNavigate = (value) => value === 'quit' ? onQuit() : setScreen(value);

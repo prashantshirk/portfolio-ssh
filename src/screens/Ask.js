@@ -11,18 +11,49 @@ const sanitizeText = (str) => {
   return str.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
 };
 
-export default function Ask({ onBack, askAI, scopedContext, generalContext, rateLimiter, onBypassUnlocked, themeColor = '#E0533C', terminalWidth = 80 }) {
+export default function Ask({
+  onBack,
+  askAI,
+  scopedContext,
+  generalContext,
+  rateLimiter,
+  onBypassUnlocked,
+  themeColor = '#E0533C',
+  terminalWidth = 80,
+  terminalHeight = 24,
+}) {
   const [query, setQuery] = useState('');
   const [history, setHistory] = useState([]);
+  const [scrollOffset, setScrollOffset] = useState(0);
   const [isThinking, setIsThinking] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [statusColor, setStatusColor] = useState('red');
   const [askCount, setAskCount] = useState(0);
-  const width = Math.max(20, Math.min(55, terminalWidth - 2));
+
+  const width = Math.max(20, Math.min(64, terminalWidth - 4));
+  const maxVisiblePairs = Math.max(2, Math.min(6, Math.floor((terminalHeight - 11) / 4)));
+  const maxScroll = Math.max(0, history.length - maxVisiblePairs);
 
   useInput((input, key) => {
     if (key.escape) {
       onBack();
+      return;
+    }
+    if (key.upArrow) {
+      setScrollOffset((prev) => Math.min(maxScroll, prev + 1));
+      return;
+    }
+    if (key.downArrow) {
+      setScrollOffset((prev) => Math.max(0, prev - 1));
+      return;
+    }
+    if (key.pageUp) {
+      setScrollOffset((prev) => Math.min(maxScroll, prev + 2));
+      return;
+    }
+    if (key.pageDown) {
+      setScrollOffset((prev) => Math.max(0, prev - 2));
+      return;
     }
   });
 
@@ -32,6 +63,7 @@ export default function Ask({ onBack, askAI, scopedContext, generalContext, rate
 
     setQuery('');
     setStatusMsg('');
+    setScrollOffset(0); // auto-scroll to latest response
 
     // 1. Check bypass code
     if (rateLimiter.tryBypass(inputVal)) {
@@ -80,6 +112,10 @@ export default function Ask({ onBack, askAI, scopedContext, generalContext, rate
     }
   };
 
+  const endIdx = Math.max(0, history.length - scrollOffset);
+  const startIdx = Math.max(0, endIdx - maxVisiblePairs);
+  const visibleHistory = history.slice(startIdx, endIdx);
+
   return h(
     Box,
     { flexDirection: 'column', padding: 1, width },
@@ -88,15 +124,27 @@ export default function Ask({ onBack, askAI, scopedContext, generalContext, rate
       h(Text, null, rateLimiter.isBypassed() ? 'General assistant mode enabled for this session.' : 'Ask a question about Prashant, or enter the bypass code.')
     ),
 
-    // Scrollable-feeling history list (shows last 3 Q&A pairs)
-    ...history.slice(-3).map((item, idx) =>
+    // Older messages scroll indicator
+    startIdx > 0 &&
+      h(Box, { marginTop: 1 },
+        h(Text, { dimColor: true }, `▲ ${startIdx} older question${startIdx > 1 ? 's' : ''} above (use [↑] to scroll)`)
+      ),
+
+    // Scrollable chat history list
+    ...visibleHistory.map((item, idx) =>
       h(
         Box,
-        { key: idx, flexDirection: 'column', marginTop: 1 },
+        { key: `msg-${startIdx + idx}`, flexDirection: 'column', marginTop: 1 },
         h(Text, { color: themeColor, bold: true }, `Q: ${sanitizeText(item.question)}`),
         h(Text, null, item.answer)
       )
     ),
+
+    // Newer messages scroll indicator
+    scrollOffset > 0 &&
+      h(Box, { marginTop: 1 },
+        h(Text, { color: themeColor }, `▼ ${scrollOffset} newer question${scrollOffset > 1 ? 's' : ''} below (use [↓] to scroll)`)
+      ),
 
     isThinking &&
       h(
@@ -130,8 +178,8 @@ export default function Ask({ onBack, askAI, scopedContext, generalContext, rate
 
     h(
       Box,
-      { marginTop: 2 },
-      h(Text, { dimColor: true }, '[esc] back')
+      { marginTop: 2, flexDirection: 'row' },
+      h(Text, { dimColor: true }, history.length > maxVisiblePairs ? '[↑/↓] scroll chat   [esc] back' : '[esc] back')
     )
   );
 }

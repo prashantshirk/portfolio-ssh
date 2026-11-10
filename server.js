@@ -202,12 +202,28 @@ const server = new Server(
             return ok;
           };
 
-          stream.write('\x1b[?1049h\x1b[2J\x1b[H');
+          // Strictly keyboard-based: drop all mouse/touchpad reporting escape sequences
+          const originalEmit = stream.emit;
+          stream.emit = function (event, ...args) {
+            if (event === 'data' && args[0]) {
+              const chunk = args[0];
+              const str = typeof chunk === 'string' ? chunk : chunk.toString('utf8');
+              if (str.includes('\x1b[<') || str.includes('\x1b[M')) {
+                const cleaned = str.replace(/\x1b\[<[0-9;]+[Mm]/g, '').replace(/\x1b\[M[\s\S]{3}/g, '');
+                if (!cleaned) return false;
+                args[0] = Buffer.isBuffer(chunk) ? Buffer.from(cleaned, 'utf8') : cleaned;
+              }
+            }
+            return originalEmit.apply(this, [event, ...args]);
+          };
+
+          // Enter alternate screen, disable mouse wheel translation (?1007l), and disable all mouse reporting modes
+          stream.write('\x1b[?1049h\x1b[?1007l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1015l\x1b[2J\x1b[H');
           let alternateScreen = true;
           leaveAlternateScreen = () => {
             if (!alternateScreen) return;
             alternateScreen = false;
-            try { stream.write('\x1b[?1049l'); } catch (_) {}
+            try { stream.write('\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1015l\x1b[?1049l'); } catch (_) {}
           };
 
           const rateLimiter = createRateLimiter(clientIP);
