@@ -47,7 +47,9 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
   }, [clientIP]);
 
   // Redraw loop: smooth 105ms (~9.5 FPS) with automatic TCP socket backpressure frame-skipping
+  // Paused on 'watch' screen so the video player's dedicated timer has full control without dual-timer collisions
   useEffect(() => {
+    if (screen === 'watch') return;
     const timer = setInterval(() => {
       if (isStreamBusy && isStreamBusy()) {
         return; // drop frame when client's network buffer is lagging
@@ -55,7 +57,7 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
       setConstructionFrame((frame) => frame + 1);
     }, 105);
     return () => clearInterval(timer);
-  }, [isStreamBusy]);
+  }, [isStreamBusy, screen]);
 
   useInput((input, key) => {
     if ((key.ctrl && input === 'c') || (input === 'q' && screen !== 'ask')) {

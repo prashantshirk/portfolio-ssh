@@ -106,7 +106,16 @@ export default function Watch({
     }
   });
 
-  // 10 FPS playback loop with socket backpressure and auto-advance across playlist
+  // Hide terminal cursor while video is playing to eliminate cursor strobe flicker
+  useEffect(() => {
+    try { process.stdout?.write?.('\x1b[?25l'); } catch (_) {}
+    return () => {
+      try { process.stdout?.write?.('\x1b[?25h'); } catch (_) {}
+    };
+  }, []);
+
+  // 8 FPS (125ms) playback loop - optimal sweet spot for truecolor ANSI rendering over SSH
+  // Avoids network buffer saturation and eliminates frame tearing/flickering
   useEffect(() => {
     if (!isPlaying || totalFrames === 0) return;
     const interval = setInterval(() => {
@@ -123,7 +132,7 @@ export default function Watch({
         }
         return prev + 1;
       });
-    }, 100);
+    }, 125);
     return () => clearInterval(interval);
   }, [isPlaying, totalFrames, isStreamBusy, playlist.length]);
 
@@ -188,16 +197,13 @@ export default function Watch({
         : null,
       h(Text, { color: themeColor }, `${cols}×${tier?.rows || 18} · 16:9`)
     ),
-    // ASCII Video Canvas
+    // ASCII Video Canvas rendered as a single unified text block to prevent Yoga layout churn & line cursor flicker
     h(
       Box,
       {
-        flexDirection: 'column',
         width: cols,
       },
-      ...currentLines.map((line, idx) =>
-        h(Text, { key: `vl-${idx}` }, line)
-      )
+      h(Text, null, currentLines.join('\n'))
     ),
     // Bottom Controls & Timeline Bar
     h(
