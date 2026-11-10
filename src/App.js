@@ -66,8 +66,8 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
       setThemeColor((prev) => THEME_COLORS[(THEME_COLORS.indexOf(prev) + 1) % THEME_COLORS.length]);
       return;
     }
-    // Only switch tabs with Left/Right arrows on non-input screens when not inside project details (or Tab on any screen)
-    if (key.tab || (screen !== 'ask' && !(screen === 'projects' && isProjectOpen) && (key.leftArrow || key.rightArrow))) {
+    // Only switch tabs with Left/Right arrows on non-input screens when not inside project details or video player
+    if (key.tab || (screen !== 'ask' && screen !== 'watch' && !(screen === 'projects' && isProjectOpen) && (key.leftArrow || key.rightArrow))) {
       const current = Math.max(0, NAV_ITEMS.findIndex((item) => item.value === screen));
       const forward = key.tab ? !key.shift : key.rightArrow;
       const next = (current + (forward ? 1 : -1) + NAV_ITEMS.length) % NAV_ITEMS.length;

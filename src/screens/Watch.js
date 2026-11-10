@@ -29,10 +29,41 @@ export default function Watch({
   terminalHeight = 24,
   isStreamBusy,
 }) {
+  const [videoIndex, setVideoIndex] = useState(0);
   const [frameIndex, setFrameIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
 
-  const videoData = getVideoData();
+  const rawData = getVideoData();
+
+  // Support both multi-track playlist and legacy single-track schema
+  const playlist = Array.isArray(rawData?.playlist) && rawData.playlist.length > 0
+    ? rawData.playlist
+    : rawData?.standard
+      ? [{ id: 'video-1', title: 'Video 1', durationSec: 5, tiers: rawData }]
+      : [];
+
+  const currentVideo = playlist[videoIndex] || playlist[0] || null;
+
+  // Responsive tier selection calibrated for 16:9 aspect ratio at 0.5 char cell aspect
+  // Standard (64x18) fits comfortably in standard 80x24 terminal with zero vertical scroll
+  let tierKey = 'compact';
+  if (terminalWidth >= 102 && terminalHeight >= 33 && currentVideo?.tiers?.xlarge) {
+    tierKey = 'xlarge'; // 96x27
+  } else if (terminalWidth >= 85 && terminalHeight >= 27 && currentVideo?.tiers?.large) {
+    tierKey = 'large'; // 80x22
+  } else if (terminalWidth >= 68 && terminalHeight >= 22 && currentVideo?.tiers?.standard) {
+    tierKey = 'standard'; // 64x18
+  } else if (currentVideo?.tiers?.compact) {
+    tierKey = 'compact'; // 48x14
+  } else if (currentVideo?.tiers?.standard) {
+    tierKey = 'standard';
+  }
+
+  const tier = currentVideo?.tiers
+    ? (currentVideo.tiers[tierKey] || currentVideo.tiers.standard || currentVideo.tiers.compact)
+    : null;
+  const frames = tier?.frames || [];
+  const totalFrames = frames.length || 50;
 
   useInput((input, key) => {
     if (key.escape || input === 'b') {
@@ -48,36 +79,70 @@ export default function Watch({
       setIsPlaying(true);
       return;
     }
+    // Switch to next video track
+    if (input === 'n' || key.tab || key.rightArrow) {
+      if (playlist.length > 1) {
+        setVideoIndex((prev) => (prev + 1) % playlist.length);
+        setFrameIndex(0);
+      }
+      return;
+    }
+    // Switch to previous video track
+    if (input === 'p' || key.leftArrow) {
+      if (playlist.length > 1) {
+        setVideoIndex((prev) => (prev - 1 + playlist.length) % playlist.length);
+        setFrameIndex(0);
+      }
+      return;
+    }
+    // Direct track jumping (1, 2, 3...)
+    if (['1', '2', '3', '4', '5'].includes(input)) {
+      const idx = parseInt(input, 10) - 1;
+      if (idx < playlist.length) {
+        setVideoIndex(idx);
+        setFrameIndex(0);
+      }
+      return;
+    }
   });
 
-  // Pick responsive tier calibrated for 16:9 aspect ratio at 0.5 char aspect ratio
-  let tierKey = 'standard';
-  if (terminalWidth >= 96 && terminalHeight >= 30) {
-    tierKey = 'large';
-  } else if (terminalWidth < 68 || terminalHeight < 22) {
-    tierKey = 'compact';
-  }
-
-  const tier = videoData ? videoData[tierKey] || videoData.standard : null;
-  const frames = tier?.frames || [];
-  const totalFrames = frames.length || 50;
-
+  // 10 FPS playback loop with socket backpressure and auto-advance across playlist
   useEffect(() => {
     if (!isPlaying || totalFrames === 0) return;
     const interval = setInterval(() => {
       if (isStreamBusy && isStreamBusy()) {
         return; // drop frame during network congestion
       }
-      setFrameIndex((prev) => (prev + 1) % totalFrames);
-    }, 100); // 10 FPS = 50 frames over 5 seconds
+      setFrameIndex((prev) => {
+        if (prev + 1 >= totalFrames) {
+          // Current video completed -> advance to next video in playlist!
+          if (playlist.length > 1) {
+            setVideoIndex((v) => (v + 1) % playlist.length);
+          }
+          return 0;
+        }
+        return prev + 1;
+      });
+    }, 100);
     return () => clearInterval(interval);
-  }, [isPlaying, totalFrames, isStreamBusy]);
+  }, [isPlaying, totalFrames, isStreamBusy, playlist.length]);
 
   const currentLines = frames[frameIndex] || [];
-  const cols = tier?.cols || 56;
-  const currentSec = Math.floor((frameIndex / totalFrames) * 5);
-  const barFilled = Math.round((frameIndex / (totalFrames - 1)) * 14);
-  const progressBar = '━'.repeat(barFilled) + '─'.repeat(Math.max(0, 14 - barFilled));
+  const cols = tier?.cols || 64;
+  const currentSec = Math.floor((frameIndex / totalFrames) * (currentVideo?.durationSec || 5));
+  const totalSec = currentVideo?.durationSec || 5;
+
+  const barLength = Math.max(6, Math.min(16, Math.floor(cols / 5)));
+  const barFilled = Math.round((frameIndex / Math.max(1, totalFrames - 1)) * barLength);
+  const progressBar = '━'.repeat(barFilled) + '─'.repeat(Math.max(0, barLength - barFilled));
+
+  const hintText = cols >= 78
+    ? (playlist.length > 1
+        ? '[space] pause  [n/←→] switch  [r] restart  [esc] back'
+        : '[space] pause  [r] restart  [esc] back')
+    : (playlist.length > 1
+        ? 'space:pause  n/←→:next  esc:back'
+        : 'space:pause  r:restart  esc:back');
 
   return h(
     Box,
@@ -87,16 +152,43 @@ export default function Watch({
       justifyContent: 'center',
       width: Math.max(20, terminalWidth - 2),
     },
+    // Top Bar: Active video title, playlist indicator pills, resolution
     h(
       Box,
       {
         width: cols,
         justifyContent: 'space-between',
-        marginBottom: 1,
+        alignItems: 'center',
       },
-      h(Text, { bold: true, color: '#F3EBDD' }, 'ASCII Video Player'),
-      h(Text, { color: themeColor }, `${cols}×${tier?.rows || 16} · 16:9`)
+      h(
+        Box,
+        null,
+        h(Text, { bold: true, color: '#F3EBDD' }, `${currentVideo?.title || 'Video'} `),
+        playlist.length > 1
+          ? h(Text, { color: '#77736F' }, `[${videoIndex + 1}/${playlist.length}]`)
+          : null
+      ),
+      playlist.length > 1
+        ? h(
+            Box,
+            null,
+            playlist.map((item, idx) => {
+              const isCurrent = idx === videoIndex;
+              return h(
+                Text,
+                {
+                  key: `tr-${idx}`,
+                  color: isCurrent ? themeColor : '#55514D',
+                  bold: isCurrent,
+                },
+                `${idx + 1}:${item.title.split(' ')[0]}${idx < playlist.length - 1 ? ' ' : ''}`
+              );
+            })
+          )
+        : null,
+      h(Text, { color: themeColor }, `${cols}×${tier?.rows || 18} · 16:9`)
     ),
+    // ASCII Video Canvas
     h(
       Box,
       {
@@ -107,11 +199,11 @@ export default function Watch({
         h(Text, { key: `vl-${idx}` }, line)
       )
     ),
+    // Bottom Controls & Timeline Bar
     h(
       Box,
       {
         width: cols,
-        marginTop: 1,
         justifyContent: 'space-between',
         alignItems: 'center',
       },
@@ -119,13 +211,13 @@ export default function Watch({
         Box,
         null,
         h(Text, { color: themeColor, bold: true }, isPlaying ? '▶ ' : '⏸ '),
-        h(Text, { color: '#F3EBDD' }, `0:0${currentSec} / 0:05 `),
+        h(Text, { color: '#F3EBDD' }, `0:0${currentSec}/0:0${totalSec} `),
         h(Text, { color: themeColor }, `[${progressBar}]`)
       ),
       h(
         Box,
         null,
-        h(Text, { dimColor: true }, '[space] pause  [r] restart  [esc] back')
+        h(Text, { dimColor: true }, hintText)
       )
     )
   );

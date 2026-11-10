@@ -5,3 +5,5 @@ keys/
 -p/
 portfolio-ssh/
 scratch_*.js
+__pycache__/
+*.pyc
