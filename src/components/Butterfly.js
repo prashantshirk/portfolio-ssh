@@ -1,5 +1,7 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { Box, Text } from 'ink';
+import { missMinutesScene } from './missMinutesScene.js';
+import { homeLayout } from '../lib/homeLayout.js';
 
 const h = React.createElement;
 
@@ -149,72 +151,38 @@ function shade(u, v, lower, i, j, f, isBlue) {
   ];
 }
 
+function getAboutBounds({ stage, stageTop, info }, frame) {
+  const padded = ({ left, right, top, bottom }) => ({ left: left - 1, right, top: top - 1, bottom });
+  const sprite = stage.rows ? missMinutesScene(frame, stage).bounds : null;
+  if (!sprite) return [padded(info)];
+  return [
+    padded(info),
+    padded({
+      left: sprite.left,
+      right: sprite.right,
+      top: stageTop + sprite.top,
+      bottom: stageTop + sprite.bottom,
+    }),
+  ];
+}
+
 function getContentBounds(screen, containerW, containerH) {
   const cx = containerW / 2;
   const cy = containerH / 2;
 
-  if (screen === 'about') {
-    const wide = containerW + 2 >= 110 && containerH + 3 >= 32;
-    const compact = containerW + 2 < 70 || containerH + 3 < 24;
-    const small = containerW + 2 < 50 || containerH + 3 < 20;
-    const clockCols = wide ? 31 : small ? 15 : compact ? 19 : 27;
-    const clockRows = wide ? 15 : small ? 9 : compact ? 11 : 15;
-
-    if (compact) {
-      return {
-        clock: null,
-        rects: [{ left: cx - 23, right: cx + 23, top: cy - (clockRows / 2 + 4), bottom: cy + (clockRows / 2 + 4) }],
-      };
-    }
-
-    const infoWidth = Math.max(22, Math.min(36, containerW - 6 - clockCols - 6));
-    const totalW = clockCols + 4 + infoWidth;
-    const startX = Math.floor((containerW - totalW) / 2);
-
-    return {
-      clock: {
-        cx: startX + clockCols / 2,
-        cy,
-        rx: clockCols / 2 + 1.0,
-        ry: clockRows / 2 + 0.6,
-      },
-      rects: [
-        {
-          left: startX + clockCols + 2,
-          right: startX + totalW + 1,
-          top: cy - 5,
-          bottom: cy + 5,
-        },
-      ],
-    };
-  }
-
   if (screen === 'links') {
-    return {
-      clock: null,
-      rects: [{ left: cx - 29, right: cx + 29, top: cy - 4.5, bottom: cy + 4.5 }],
-    };
+    return [{ left: cx - 29, right: cx + 29, top: cy - 4.5, bottom: cy + 4.5 }];
   }
 
   if (screen === 'projects') {
-    return {
-      clock: null,
-      rects: [{ left: cx - 26, right: cx + 26, top: cy - 8.5, bottom: cy + 8.5 }],
-    };
+    return [{ left: cx - 26, right: cx + 26, top: cy - 8.5, bottom: cy + 8.5 }];
   }
 
-  return {
-    clock: null,
-    rects: [{ left: cx - 27, right: cx + 27, top: cy - 7.5, bottom: cy + 7.5 }],
-  };
+  return [{ left: cx - 27, right: cx + 27, top: cy - 7.5, bottom: cy + 7.5 }];
 }
 
 function isCellOccupied(c, r, bounds) {
-  if (bounds.clock) {
-    const { cx, cy, rx, ry } = bounds.clock;
-    if (((c - cx) / rx) ** 2 + ((r - cy) / ry) ** 2 <= 1) return true;
-  }
-  for (const rect of bounds.rects) {
+  for (const rect of bounds) {
     if (c >= rect.left && c <= rect.right && r >= rect.top && r <= rect.bottom) return true;
   }
   return false;
@@ -222,13 +190,14 @@ function isCellOccupied(c, r, bounds) {
 
 export default function Butterfly({ width: cols, height: rows, screen, frame = 0, themeColor = '#FF5A00' }) {
   const stateRef = useRef(null);
+  const aboutLayout = useMemo(() => (screen === 'about' ? homeLayout(cols + 2, rows + 3) : null), [screen, cols, rows]);
 
   if (cols < 44 || rows < 12) return null;
 
   const isBlue = themeColor === '#38BDF8' || themeColor === '#3498DB';
   const W = cols;
   const H = rows * 2.0; // square units (1 cell wide x 2 tall, matching butterfly.py)
-  const bounds = getContentBounds(screen, cols, rows);
+  const bounds = aboutLayout ? getAboutBounds(aboutLayout, frame) : getContentBounds(screen, cols, rows);
 
   // Initialize slow, graceful, computationally random criss-cross physics
   if (!stateRef.current || stateRef.current.lastCols !== cols || stateRef.current.lastRows !== rows) {
@@ -316,21 +285,10 @@ export default function Butterfly({ width: cols, height: rows, screen, frame = 0
     }
 
     // 3. Gently bump & fold wings at text/clock boundaries, then turn back in a random direction
-    const allRects = bounds.clock
-      ? [
-          ...bounds.rects,
-          {
-            left: bounds.clock.cx - bounds.clock.rx,
-            right: bounds.clock.cx + bounds.clock.rx,
-            top: bounds.clock.cy - bounds.clock.ry,
-            bottom: bounds.clock.cy + bounds.clock.ry,
-          },
-        ]
-      : bounds.rects;
-
     const wingBufferX = 3.2;
     const wingBufferY = 3.2;
-    for (const r of allRects) {
+    const maxPush = 2;
+    for (const r of bounds) {
       const rLeft = r.left - wingBufferX;
       const rRight = r.right + wingBufferX;
       const rTop = r.top * 2 - wingBufferY;
@@ -344,19 +302,19 @@ export default function Butterfly({ width: cols, height: rows, screen, frame = 0
         const minD = Math.min(dLeft, dRight, dTop, dBottom);
 
         if (minD === dLeft) {
-          nextX = rLeft - 0.2;
+          nextX = Math.max(rLeft - 0.2, nextX - maxPush);
           vx = -Math.abs(vx);
           vy += (Math.random() - 0.5) * 2.4;
         } else if (minD === dRight) {
-          nextX = rRight + 0.2;
+          nextX = Math.min(rRight + 0.2, nextX + maxPush);
           vx = Math.abs(vx);
           vy += (Math.random() - 0.5) * 2.4;
         } else if (minD === dTop) {
-          nextY = rTop - 0.2;
+          nextY = Math.max(rTop - 0.2, nextY - maxPush);
           vy = -Math.abs(vy);
           vx += (Math.random() - 0.5) * 2.4;
         } else {
-          nextY = rBottom + 0.2;
+          nextY = Math.min(rBottom + 0.2, nextY + maxPush);
           vy = Math.abs(vy);
           vx += (Math.random() - 0.5) * 2.4;
         }
@@ -372,8 +330,8 @@ export default function Butterfly({ width: cols, height: rows, screen, frame = 0
       st.bumpSquish = Math.max(0, st.bumpSquish - dt * 1.4);
     }
 
-    st.cx = nextX;
-    st.cy = nextY;
+    st.cx = Math.max(padX, Math.min(W - padX, nextX));
+    st.cy = Math.max(padY, Math.min(H - padY, nextY));
 
     // Slow, elegant wingbeat (~1.65 rad/s -> one full smooth open/close cycle takes ~3.8 seconds)
     st.flapPhase += dt * 1.65;

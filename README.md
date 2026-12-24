@@ -10,7 +10,7 @@ npm run keygen                 # generates keys/host_key (needed for the SSH ser
 node local.js                  # preview directly in your terminal, no SSH involved
 ```
 
-Use arrow keys + Enter to move through the nav. Ctrl+C to quit.
+Use ←/→ to switch sections (Tab works everywhere, including Ask and Watch), Esc or `h` to go back to About (Esc only in Ask; Esc closes an open project first), `q` (except in Ask) or Ctrl+C to quit.
 
 ## 2. Generate your own ASCII assets
 

@@ -85,7 +85,7 @@ export default function Watch({
       return;
     }
     // Switch to next video track
-    if (input === 'n' || key.tab || key.rightArrow) {
+    if (input === 'n' || key.rightArrow) {
       if (playlist.length > 1) {
         setVideoIndex((prev) => (prev + 1) % playlist.length);
         setFrameIndex(0);
@@ -151,6 +151,7 @@ export default function Watch({
 
   const currentLines = frames[frameIndex] || [];
   const cols = tier?.cols || 64;
+  const rowWidth = Math.min(cols, terminalWidth - 2);
 
   const totalSec = Math.round((totalFrames * speedMs) / 1000);
   const currentSec = Math.floor((frameIndex * speedMs) / 1000);
@@ -160,18 +161,19 @@ export default function Watch({
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  const barLength = Math.max(6, Math.min(16, Math.floor(cols / 5)));
+  const barLength = Math.max(3, Math.min(16, Math.floor(rowWidth / 5)));
   const barFilled = Math.round((frameIndex / Math.max(1, totalFrames - 1)) * barLength);
   const progressBar = '━'.repeat(barFilled) + '─'.repeat(Math.max(0, barLength - barFilled));
 
   const speedLabel = speedMs === 260 ? '3.8fps' : speedMs === 380 ? '2.6fps' : '5.5fps';
-  const hintText = cols >= 78
-    ? (playlist.length > 1
-        ? `[space] pause  [s] speed (${speedLabel})  [n/←→] switch  [esc] back`
-        : `[space] pause  [s] speed (${speedLabel})  [r] restart  [esc] back`)
-    : (playlist.length > 1
-        ? `space:pause  s:${speedLabel}  n/←→:next  esc:back`
-        : `space:pause  s:${speedLabel}  r:restart  esc:back`);
+  const timeline = `${formatTime(currentSec)}/${formatTime(totalSec)} `;
+  const hintSpace = rowWidth - timeline.length - barLength - 6;
+  const hintText = [
+    `[space] pause  [s] speed (${speedLabel})  ${playlist.length > 1 ? '[←→] switch' : '[r] restart'}`,
+    `space pause  s ${speedLabel}  ${playlist.length > 1 ? '←→ switch' : 'r restart'}`,
+    `space pause  ${playlist.length > 1 ? '←→ switch' : 'r restart'}`,
+    playlist.length > 1 ? '←→ switch' : 'r restart',
+  ].find((hint) => hint.length <= hintSpace) || '';
 
   return h(
     Box,
@@ -179,13 +181,14 @@ export default function Watch({
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      width: Math.max(20, terminalWidth - 2),
+      width: terminalWidth - 2,
     },
     // Top Bar: Active video title, playlist indicator pills, resolution
     h(
       Box,
       {
-        width: cols,
+        width: rowWidth,
+        flexShrink: 0,
         justifyContent: 'space-between',
         alignItems: 'center',
       },
@@ -197,7 +200,7 @@ export default function Watch({
           ? h(Text, { color: '#77736F' }, `[${videoIndex + 1}/${playlist.length}]`)
           : null
       ),
-      playlist.length > 1
+      playlist.length > 1 && rowWidth >= 44
         ? h(
             Box,
             null,
@@ -215,21 +218,23 @@ export default function Watch({
             })
           )
         : null,
-      h(Text, { color: themeColor }, `${cols}×${tier?.rows || 18} · 16:9`)
+      rowWidth >= 64 ? h(Text, { color: themeColor }, `${cols}×${tier?.rows || 18} · 16:9`) : null
     ),
     // ASCII Video Canvas rendered as a single unified text block to prevent Yoga layout churn & line cursor flicker
     h(
       Box,
       {
-        width: cols,
+        width: rowWidth,
+        overflow: 'hidden',
       },
-      h(Text, null, currentLines.join('\n'))
+      h(Box, { width: cols, flexShrink: 0 }, h(Text, null, currentLines.join('\n')))
     ),
     // Bottom Controls & Timeline Bar
     h(
       Box,
       {
-        width: cols,
+        width: rowWidth,
+        flexShrink: 0,
         justifyContent: 'space-between',
         alignItems: 'center',
       },
@@ -237,7 +242,7 @@ export default function Watch({
         Box,
         null,
         h(Text, { color: themeColor, bold: true }, isPlaying ? '▶ ' : '⏸ '),
-        h(Text, { color: '#F3EBDD' }, `${formatTime(currentSec)}/${formatTime(totalSec)} `),
+        h(Text, { color: '#F3EBDD' }, timeline),
         h(Text, { color: themeColor }, `[${progressBar}]`)
       ),
       h(

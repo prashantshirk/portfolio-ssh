@@ -16,10 +16,39 @@ const NAV_ITEMS = [
   { label: 'About', value: 'about' },
   { label: 'Links', value: 'links' },
   { label: 'Projects', value: 'projects' },
-  { label: 'Watch', value: 'watch' },
   { label: 'Ask', value: 'ask' },
+  { label: 'Watch', value: 'watch' },
 ];
 const THEME_COLORS = ['#FF5A00', '#38BDF8'];
+
+const HINTS = {
+  arrows: { key: '←→', label: 'navigate', short: 'nav' },
+  home: { key: 'esc/h', label: 'home' },
+  escHome: { key: 'esc', label: 'home' },
+  escBack: { key: 'esc', label: 'back' },
+  hHome: { key: 'h', label: 'home' },
+  tab: { key: 'tab', label: 'next' },
+  theme: { key: 't', label: 'theme' },
+  quit: { key: 'q', label: 'quit' },
+};
+
+function getFooterHints(screen, isProjectOpen) {
+  if (screen === 'ask') return [HINTS.tab, HINTS.escHome];
+  if (screen === 'watch') return [HINTS.home, HINTS.tab, HINTS.theme, HINTS.quit];
+  if (screen === 'projects' && isProjectOpen) return [HINTS.escBack, HINTS.hHome, HINTS.tab, HINTS.theme, HINTS.quit];
+  return [HINTS.arrows, HINTS.theme, HINTS.quit];
+}
+
+function fitFooterHints(hints, width) {
+  const measure = (list, gap) => list.reduce((sum, { key, label }) => sum + key.length + 1 + label.length, gap * (list.length - 1));
+  if (measure(hints, 3) <= width) return { hints, gap: 3 };
+  let fitted = hints.map((hint) => ({ ...hint, label: hint.short || hint.label }));
+  for (const dropped of ['t', 'q', 'tab']) {
+    if (measure(fitted, 2) <= width) break;
+    fitted = fitted.filter(({ key }) => key !== dropped);
+  }
+  return { hints: fitted, gap: 2 };
+}
 
 export default function App({ onQuit, rateLimiter, askAI, scopedContext, generalContext, clientIP, isStreamBusy }) {
   const [screen, setScreen] = useState('about');
@@ -77,7 +106,8 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
       setIsProjectOpen(false);
       return;
     }
-    if (key.escape || (key.backspace && screen !== 'ask')) {
+    if (key.escape && screen === 'projects' && isProjectOpen) return;
+    if (key.escape || ((key.backspace || input === 'h') && screen !== 'ask')) {
       setScreen('about');
       setIsProjectOpen(false);
       return;
@@ -106,6 +136,7 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
     onBypassUnlocked,
     isStreamBusy,
     timeZone,
+    frame: constructionFrame,
   };
   const content = screen === 'about'
     ? h(Home, screenProps)
@@ -121,19 +152,19 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
     h(LoadingScreen, { width: Math.max(20, width - 2), height: Math.max(8, height - 2), themeColor }));
 
   const activeIndex = Math.max(0, NAV_ITEMS.findIndex((item) => item.value === screen));
+  const innerWidth = width - 2;
+  const version = width >= 54 ? 'v3.0.0 ' : '';
+  const footer = fitFooterHints(getFooterHints(screen, isProjectOpen), innerWidth - version.length);
   return h(Box, { width, height, paddingX: 1, paddingY: 0, flexDirection: 'column', overflow: 'hidden' },
-    h(Nav, { items: NAV_ITEMS, activeIndex, themeColor, width: Math.max(20, width - 2), constructionFrame }),
-    h(Box, { width: Math.max(20, width - 2), flexDirection: 'column', flexGrow: 1, overflow: 'hidden' },
-      h(Box, { width: Math.max(20, width - 2), flexDirection: 'column', flexGrow: 1, justifyContent: 'center', alignItems: 'center' }, content),
+    h(Nav, { items: NAV_ITEMS, activeIndex, themeColor, width: innerWidth, constructionFrame }),
+    h(Box, { width: innerWidth, flexDirection: 'column', flexGrow: 1, overflow: 'hidden' },
+      h(Box, { width: innerWidth, flexDirection: 'column', flexGrow: 1, justifyContent: 'center', alignItems: 'center' }, content),
       screen === 'watch' ? null : h(Butterfly, { width: Math.max(20, width - 2), height: Math.max(6, height - 3), screen, frame: constructionFrame, themeColor })),
-    h(Box, { width: Math.max(20, width - 2), flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
-      h(Box, { flexGrow: 1 }, h(Text, { color: '#77736F' }, 'v3.0.0')),
-      width >= 54 ? h(Box, { flexDirection: 'row', justifyContent: 'center' },
-        h(Text, { color: themeColor, bold: true }, '←→'),
-        h(Text, { color: '#77736F' }, ' navigate   '),
-        h(Text, { color: themeColor, bold: true }, 't'),
-        h(Text, { color: '#77736F' }, ' theme   '),
-        h(Text, { color: themeColor, bold: true }, 'q'),
-        h(Text, { color: '#77736F' }, ' quit')) : null,
+    h(Box, { width: innerWidth, flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
+      h(Box, { flexGrow: 1 }, version ? h(Text, { color: '#77736F' }, version) : null),
+      h(Text, { wrap: 'truncate' }, ...footer.hints.flatMap(({ key, label }, idx) => [
+        h(Text, { key, color: themeColor, bold: true }, key),
+        h(Text, { key: `${key}-label`, color: '#77736F' }, ` ${label}${idx < footer.hints.length - 1 ? ' '.repeat(footer.gap) : ''}`),
+      ])),
       h(Box, { flexGrow: 1, justifyContent: 'flex-end' })));
 }
