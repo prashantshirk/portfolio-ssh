@@ -16,6 +16,7 @@ import { render } from 'ink';
 import App from './src/App.js';
 import { createRateLimiter } from './src/lib/sessionRateLimiter.js';
 import { askAI, GENERAL_CONTEXT, SCOPED_CONTEXT } from './src/lib/aiClient.js';
+import { logVisit } from './src/lib/sheetLog.js';
 import { lookupVisitorTimeZone } from './src/lib/visitorTimeZone.js';
 
 const { Server } = ssh2;
@@ -242,6 +243,7 @@ const server = new Server(
             try { stream.write('\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1015l\x1b[?1049l'); } catch (_) {}
           };
 
+          logVisit(clientIP);
           const rateLimiter = createRateLimiter(clientIP);
           let unmounted = false;
           let idleTimer = null;

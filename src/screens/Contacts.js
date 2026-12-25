@@ -1,5 +1,6 @@
 import React from 'react';
-import { Box, Text } from 'ink';
+import { Box, Text, useInput } from 'ink';
+import MessageForm from '../components/MessageForm.js';
 
 const h = React.createElement;
 
@@ -10,8 +11,15 @@ const LINKS = [
   { label: 'LinkedIn', value: 'https://linkedin.com/in/prashantshirkee' },
 ];
 
-export default function Contacts({ themeColor = '#FF4F00', terminalWidth = 80 }) {
+export default function Contacts({ themeColor = '#FF4F00', terminalWidth = 80, clientIP, isWriting, onWritingChange }) {
   const width = Math.max(30, Math.min(54, terminalWidth - 4));
+
+  useInput((input) => {
+    if (input === 'm' && !isWriting) onWritingChange(true);
+  });
+
+  if (isWriting) return h(MessageForm, { clientIP, themeColor, width, onClose: () => onWritingChange(false) });
+
   return h(
     Box,
     {
@@ -44,8 +52,9 @@ export default function Contacts({ themeColor = '#FF4F00', terminalWidth = 80 })
     ),
     h(
       Box,
-      { marginTop: 2 },
-      h(Text, { dimColor: true }, '[copy or click links directly from terminal]')
+      { marginTop: 1, flexDirection: 'column', alignItems: 'center' },
+      h(Text, { color: themeColor, bold: true }, 'Press m to message me from here'),
+      h(Text, { dimColor: true }, 'Visits are logged: IP and rough location.')
     )
   );
 }

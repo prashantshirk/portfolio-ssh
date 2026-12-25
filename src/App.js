@@ -31,9 +31,14 @@ const HINTS = {
   tab: { key: 'tab', label: 'next' },
   theme: { key: 't', label: 'theme' },
   quit: { key: 'q', label: 'quit' },
+  message: { key: 'm', label: 'message me', short: 'message' },
+  next: { key: 'enter', label: 'continue' },
+  cancel: { key: 'esc', label: 'close' },
 };
 
-function getFooterHints(screen, isProjectOpen) {
+function getFooterHints(screen, isProjectOpen, isWriting) {
+  if (isWriting) return [HINTS.next, HINTS.cancel];
+  if (screen === 'links') return [HINTS.message, HINTS.arrows, HINTS.quit];
   if (screen === 'ask') return [HINTS.tab, HINTS.escHome];
   if (screen === 'watch') return [HINTS.home, HINTS.tab, HINTS.theme, HINTS.quit];
   if (screen === 'projects' && isProjectOpen) return [HINTS.escBack, HINTS.hHome, HINTS.tab, HINTS.theme, HINTS.quit];
@@ -54,6 +59,7 @@ function fitFooterHints(hints, width) {
 export default function App({ onQuit, rateLimiter, askAI, scopedContext, generalContext, clientIP, isStreamBusy }) {
   const [screen, setScreen] = useState('about');
   const [isProjectOpen, setIsProjectOpen] = useState(false);
+  const [isWriting, setIsWriting] = useState(false);
   const [themeColor, setThemeColor] = useState(THEME_COLORS[0]);
   const [loading, setLoading] = useState(true);
   const [constructionFrame, setConstructionFrame] = useState(0);
@@ -91,10 +97,11 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
   }, [isStreamBusy, screen]);
 
   useInput((input, key) => {
-    if ((key.ctrl && input === 'c') || (input === 'q' && screen !== 'ask')) {
+    if ((key.ctrl && input === 'c') || (input === 'q' && screen !== 'ask' && !isWriting)) {
       onQuit();
       return;
     }
+    if (isWriting) return;
     if (input === 't' && screen !== 'ask') {
       setThemeColor((prev) => THEME_COLORS[(THEME_COLORS.indexOf(prev) + 1) % THEME_COLORS.length]);
       return;
@@ -128,6 +135,9 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
       setScreen('about');
     },
     onProjectOpenChange: setIsProjectOpen,
+    isWriting,
+    onWritingChange: setIsWriting,
+    clientIP,
     themeColor,
     terminalWidth: width,
     terminalHeight: height,
@@ -157,7 +167,7 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
   const activeIndex = Math.max(0, NAV_ITEMS.findIndex((item) => item.value === screen));
   const innerWidth = width - 2;
   const version = width >= 54 ? 'v3.0.0 ' : '';
-  const footer = fitFooterHints(getFooterHints(screen, isProjectOpen), innerWidth - version.length);
+  const footer = fitFooterHints(getFooterHints(screen, isProjectOpen, isWriting), innerWidth - version.length);
   return h(Box, { width, height, paddingX: 1, paddingY: 0, flexDirection: 'column', overflow: 'hidden' },
     h(Nav, { items: NAV_ITEMS, activeIndex, themeColor, width: innerWidth, constructionFrame }),
     h(Box, { width: innerWidth, flexDirection: 'column', flexGrow: 1, overflow: 'hidden' },

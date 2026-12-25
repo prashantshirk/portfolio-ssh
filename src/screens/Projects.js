@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Text, useInput } from 'ink';
+import RouterDemo from '../components/RouterDemo.js';
 
 const h = React.createElement;
 
@@ -33,6 +34,7 @@ const SECTIONS = [
       {
         id: 'event-router',
         name: 'WhatsApp Event Router',
+        hasDemo: true,
         longDesc: 'A Go service that keeps a CRM fast during huge broadcasts. One live blast of 25,000 messages brought nearly 80,000 events and cleared in 25 minutes instead of 2.5 hours, on under 0.5 vCPU and 70 MB of RAM. In load tests, that same half core kept up a pace of 900,000+ events an hour.',
       },
       {
@@ -148,9 +150,10 @@ const wrapTitle = (title, isSelected, maxLength) => {
   return indentedLines.join('\n');
 };
 
-export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E0533C', terminalWidth = 80, terminalHeight = 24 }) {
+export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E0533C', terminalWidth = 80, terminalHeight = 24, frame = 0 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeProject, setActiveProject] = useState(null);
+  const [isDemoOpen, setIsDemoOpen] = useState(false);
   const width = Math.max(20, Math.min(55, terminalWidth - 2));
   const textWidth = width - 2;
   const tiny = terminalHeight < 24;
@@ -160,7 +163,12 @@ export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E
 
   useInput((input, key) => {
     if (activeProject) {
-      if (key.leftArrow || key.escape || input === 'b') {
+      const isBack = key.leftArrow || key.escape || input === 'b';
+      if (isDemoOpen) {
+        if (isBack) setIsDemoOpen(false);
+      } else if (key.return && activeProject.hasDemo) {
+        setIsDemoOpen(true);
+      } else if (isBack) {
         setActiveProject(null);
         if (onProjectOpenChange) onProjectOpenChange(false);
       }
@@ -186,15 +194,19 @@ export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E
       h(Box, { marginTop: 1, flexDirection: 'column' },
         h(Text, { bold: true }, activeProject.name),
         h(Box, { marginTop: 1 },
-          h(Text, null, wordWrap(cleanText(activeProject.longDesc), textWidth))
+          isDemoOpen
+            ? h(RouterDemo, { frame, themeColor, width: textWidth })
+            : h(Text, null, wordWrap(cleanText(activeProject.longDesc), textWidth))
         ),
+        activeProject.hasDemo && !isDemoOpen ? h(Box, { marginTop: 1 },
+          h(Text, { color: themeColor, bold: true }, '▶ Press enter to fire 25,000 messages')) : null,
         hasLinks ? h(Box, { marginTop: 1, flexDirection: 'column' },
           activeProject.viewUrl ? h(Text, { color: themeColor }, formatLink('View', activeProject.viewUrl, textWidth)) : null,
           activeProject.githubUrl ? h(Text, { color: themeColor }, formatLink('Code', activeProject.githubUrl, textWidth)) : null
         ) : null
       ),
       h(Box, { marginTop: footerGap },
-        h(Text, { dimColor: true }, '[← / esc] back to projects')
+        h(Text, { dimColor: true }, isDemoOpen ? '[← / esc] back to description' : '[← / esc] back to projects')
       )
     );
   }
