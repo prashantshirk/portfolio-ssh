@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Box, Text, useInput } from 'ink';
+import AgentDemo from '../components/AgentDemo.js';
 import RouterDemo from '../components/RouterDemo.js';
+import SongDemo from '../components/SongDemo.js';
 
 const h = React.createElement;
 
@@ -11,6 +13,7 @@ const SECTIONS = [
       {
         id: 'crm-agents',
         name: 'AI Agents for CRMs',
+        demo: { view: AgentDemo, hint: 'watch an agent handle customers' },
         longDesc: 'Support agents that plug into a real CRM. They look up live orders and products, reply on WhatsApp, Instagram and web chat, and hand over to a human when they should. Built with Python, FastAPI, Celery, Redis and Supabase.',
       },
       {
@@ -34,7 +37,7 @@ const SECTIONS = [
       {
         id: 'event-router',
         name: 'WhatsApp Event Router',
-        hasDemo: true,
+        demo: { view: RouterDemo, hint: 'fire 25,000 messages' },
         longDesc: 'A Go service that keeps a CRM fast during huge broadcasts. One live blast of 25,000 messages brought nearly 80,000 events and cleared in 25 minutes instead of 2.5 hours, on under 0.5 vCPU and 70 MB of RAM. In load tests, that same half core kept up a pace of 900,000+ events an hour.',
       },
       {
@@ -70,6 +73,7 @@ const SECTIONS = [
       {
         id: 'musico',
         name: 'Musico',
+        demo: { view: SongDemo, hint: 'explore my music library' },
         longDesc: 'My private Spotify. Navidrome streams the library from a small Azure server, Nginx and Cloudflare Tunnel handle the networking, a Telegram bot takes uploads, and a mobile web app I built plays it all.',
         viewUrl: 'https://musico.prashantshirke.me',
         githubUrl: 'https://github.com/prashantshirk/musico',
@@ -154,7 +158,7 @@ export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeProject, setActiveProject] = useState(null);
   const [isDemoOpen, setIsDemoOpen] = useState(false);
-  const width = Math.max(20, Math.min(55, terminalWidth - 2));
+  const width = Math.max(20, Math.min(isDemoOpen ? 80 : 55, terminalWidth - 2));
   const textWidth = width - 2;
   const tiny = terminalHeight < 24;
   const compact = terminalHeight < 27;
@@ -166,7 +170,7 @@ export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E
       const isBack = key.leftArrow || key.escape || input === 'b';
       if (isDemoOpen) {
         if (isBack) setIsDemoOpen(false);
-      } else if (key.return && activeProject.hasDemo) {
+      } else if (key.return && activeProject.demo) {
         setIsDemoOpen(true);
       } else if (isBack) {
         setActiveProject(null);
@@ -186,6 +190,14 @@ export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E
     }
   });
 
+  if (activeProject && isDemoOpen) {
+    const demoGap = terminalHeight < 23 ? 0 : 1;
+    return h(Box, { ...frameStyle, paddingY: 0 },
+      h(Text, { bold: true, color: themeColor }, activeProject.name),
+      h(Box, { marginTop: demoGap }, h(activeProject.demo.view, { frame, themeColor, width: textWidth })),
+      h(Box, { marginTop: demoGap }, h(Text, { dimColor: true }, '[← / esc] back to description')));
+  }
+
   if (activeProject) {
     const hasLinks = Boolean(activeProject.viewUrl || activeProject.githubUrl);
     return h(
@@ -194,19 +206,17 @@ export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E
       h(Box, { marginTop: 1, flexDirection: 'column' },
         h(Text, { bold: true }, activeProject.name),
         h(Box, { marginTop: 1 },
-          isDemoOpen
-            ? h(RouterDemo, { frame, themeColor, width: textWidth })
-            : h(Text, null, wordWrap(cleanText(activeProject.longDesc), textWidth))
+          h(Text, null, wordWrap(cleanText(activeProject.longDesc), textWidth))
         ),
-        activeProject.hasDemo && !isDemoOpen ? h(Box, { marginTop: 1 },
-          h(Text, { color: themeColor, bold: true }, '▶ Press enter to fire 25,000 messages')) : null,
+        activeProject.demo ? h(Box, { marginTop: 1 },
+          h(Text, { color: themeColor, bold: true }, `▶ Press enter to ${activeProject.demo.hint}`)) : null,
         hasLinks ? h(Box, { marginTop: 1, flexDirection: 'column' },
           activeProject.viewUrl ? h(Text, { color: themeColor }, formatLink('View', activeProject.viewUrl, textWidth)) : null,
           activeProject.githubUrl ? h(Text, { color: themeColor }, formatLink('Code', activeProject.githubUrl, textWidth)) : null
         ) : null
       ),
       h(Box, { marginTop: footerGap },
-        h(Text, { dimColor: true }, isDemoOpen ? '[← / esc] back to description' : '[← / esc] back to projects')
+        h(Text, { dimColor: true }, '[← / esc] back to projects')
       )
     );
   }
