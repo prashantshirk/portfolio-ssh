@@ -1,7 +1,7 @@
 import { ellipse, renderSprite, stroke } from './pixelSprite.js';
 
-const ORANGE_PALETTE = { body: '#F26A1B', grain: '#D95710', shade: '#A8420F', cream: '#F3EBCB', ink: '#3B1206' };
-const BLUE_PALETTE = { body: '#38BDF8', grain: '#25A5E3', shade: '#2563A8', cream: '#EAF6FF', ink: '#0B1F45' };
+const ORANGE_PALETTE = { body: '#F26A1B', grain: '#D95710', shade: '#A8420F', cream: '#F3EBCB', ink: '#3B1206', stone: '#A39A8E', stoneShade: '#6F675E' };
+const BLUE_PALETTE = { body: '#38BDF8', grain: '#25A5E3', shade: '#2563A8', cream: '#EAF6FF', ink: '#0B1F45', stone: '#A39A8E', stoneShade: '#6F675E' };
 
 const BODY_FRAME = { x: 34, y: 29, width: 66, height: 58 };
 const HEAD_FRAME = { x: 51, y: 18, width: 30, height: 30 };
@@ -33,7 +33,7 @@ function legShapes(color, hipX, foot) {
 
 function bodyShapes(palette, pose, tick, bob) {
   const wag = Math.sin(tick * 0.3) * 3;
-  const armSway = pose.laugh ? Math.sin(tick * 0.9) * 3 - 3 : Math.sin(tick * 0.5);
+  const armSway = pose.arm ?? (pose.laugh ? Math.sin(tick * 0.9) * 3 - 3 : Math.sin(tick * 0.5));
   return [
     ...legShapes(palette.shade, 35, pose.leftFoot),
     ...taper(palette.body, [[28, 37 - bob], [17, 41 - bob], [9, 37 + wag], [3, 31 + wag * 1.6]], 8, 1),

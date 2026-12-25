@@ -82,7 +82,9 @@ function paintSprite(shapes, frame, pixel, halfWidth, halfHeight) {
 
 export function renderSprite(stage, scene, { palette, frame, shapesFor }) {
   const { cols, rows, spriteCols, spriteRows } = stage;
-  const { facing, presence } = scene;
+  const { facing, presence, spin = 0, scale = 1, stones = [] } = scene;
+  const cos = Math.cos(spin) / scale;
+  const sin = Math.sin(spin) / scale;
   const unit = Math.max(frame.width / spriteCols, frame.height / (spriteRows * 2));
   const pixel = { width: unit / 2, height: unit };
   const halfWidth = Math.ceil(spriteCols * 1.3);
@@ -91,13 +93,17 @@ export function renderSprite(stage, scene, { palette, frame, shapesFor }) {
   const centerX = Math.round(scene.x * 2);
   const centerY = Math.round((rows - spriteRows / 2 + scene.y) * 2);
   const colorAt = (column, row) => {
+    const stone = stones.find(({ x, y, radius }) => Math.hypot(column / 2 - x, row - y * 2) <= radius);
+    if (stone) return row > stone.y * 2 + stone.radius * 0.3 ? palette.stoneShade : palette.stone;
     const glitch = presence < 1 ? flicker(row >> 1, scene.seed) : 0;
     if (presence < 1 && glitch >= presence) return undefined;
     const slip = Math.round((glitch - 0.5) * (1 - presence) * spriteCols * 0.6);
     const across = column - centerX - slip;
-    const spriteColumn = halfWidth + (facing > 0 ? across : -across - 1);
-    const spriteRow = row - centerY + halfHeight;
-    if (spriteColumn < 0 || spriteColumn >= halfWidth * 2 || spriteRow < 0) return undefined;
+    const ahead = ((facing > 0 ? across : -across - 1) + 0.5) / 2;
+    const down = row - centerY + 0.5;
+    const spriteColumn = halfWidth + Math.floor((ahead * cos - down * sin) * 2);
+    const spriteRow = halfHeight + Math.floor(ahead * sin + down * cos);
+    if (spriteColumn < 0 || spriteColumn >= halfWidth * 2 || spriteRow < 0 || spriteRow >= halfHeight * 2) return undefined;
     return sprite[spriteRow * halfWidth * 2 + spriteColumn];
   };
 

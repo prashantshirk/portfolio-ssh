@@ -4,7 +4,7 @@ const PRESENT = [[1300, 560], [1365, 635]];
 const STANDING = { x: 0, lift: 0 };
 const TICKS_PER_STEP = 10;
 
-const REST = {
+export const REST = {
   leftFoot: STANDING,
   rightFoot: STANDING,
   leftArm: RELAXED_LEFT,
@@ -14,11 +14,11 @@ const REST = {
   laugh: false,
 };
 
-const lerp = (from, to, amount) => from + (to - from) * amount;
+export const lerp = (from, to, amount) => from + (to - from) * amount;
 const ease = (amount) => amount * amount * (3 - 2 * amount);
 const chance = (seed) => Math.abs(Math.sin(seed * 127.1 + 311.7) * 43758.5453) % 1;
 
-function walkPose(tick) {
+export function walkPose(tick) {
   const swing = (tick / TICKS_PER_STEP) * Math.PI * 2;
   const stride = Math.sin(swing);
   const lift = Math.cos(swing);
@@ -101,7 +101,7 @@ function buildActs(spots) {
   return { intro, loop };
 }
 
-function placeSpots({ cols, rows, spriteCols, spriteRows, faceOnly }) {
+export function placeSpots({ cols, rows, spriteCols, spriteRows, faceOnly }) {
   const half = spriteCols / 2;
   const roam = Math.max(0, cols / 2 - half);
   const home = cols / 2;
@@ -129,8 +129,7 @@ function visibleBounds(stage, x, y) {
   return left < right && top < stage.rows ? { left, right, top, bottom: stage.rows } : null;
 }
 
-export function missMinutesScene(frame, stage) {
-  const { intro, loop } = buildActs(placeSpots(stage));
+export function playActs({ intro, loop }, frame, stage) {
   const introTicks = totalTicks(intro);
   const acts = frame < introTicks ? intro : loop;
   let tick = frame < introTicks ? frame : (frame - introTicks) % totalTicks(loop);
@@ -140,8 +139,9 @@ export function missMinutesScene(frame, stage) {
     index += 1;
   }
   const act = acts[index];
-  const { x, y = 0, facing = 1, presence = 1, pose } = act.play(tick / act.ticks, tick);
+  const { x, y = 0, facing = 1, presence = 1, pose, ...effects } = act.play(tick / act.ticks, tick);
   return {
+    ...effects,
     x,
     y,
     facing,
@@ -152,3 +152,5 @@ export function missMinutesScene(frame, stage) {
     bounds: presence > 0 ? visibleBounds(stage, x, y) : null,
   };
 }
+
+export const missMinutesScene = (frame, stage) => playActs(buildActs(placeSpots(stage)), frame, stage);

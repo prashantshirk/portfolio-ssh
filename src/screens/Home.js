@@ -2,7 +2,8 @@ import React, { useMemo, useRef } from 'react';
 import { Box, Text, Transform } from 'ink';
 import { renderMissMinutes } from '../components/missMinutes.js';
 import { renderDino } from '../components/dino.js';
-import { missMinutesScene } from '../components/missMinutesScene.js';
+import { missMinutesScene, playActs } from '../components/missMinutesScene.js';
+import { dinoRoutine } from '../components/dinoScene.js';
 import { homeLayout } from '../lib/homeLayout.js';
 
 const h = React.createElement;
@@ -36,7 +37,11 @@ export default function Home({ terminalWidth = 80, terminalHeight = 24, timeZone
   const layout = useMemo(() => homeLayout(terminalWidth, terminalHeight), [terminalWidth, terminalHeight]);
   const { stage, blocks, info } = layout;
 
-  const scene = useMemo(() => missMinutesScene(frame, stage), [frame, stage]);
+  const routine = useMemo(() => (mascot === 'dino' ? dinoRoutine(stage) : null), [mascot, stage]);
+  const scene = useMemo(
+    () => (routine ? playActs(routine, frame, stage) : missMinutesScene(frame, stage)),
+    [routine, frame, stage],
+  );
   const stageLines = useMemo(
     () => {
       if (!stage.rows) return [];
