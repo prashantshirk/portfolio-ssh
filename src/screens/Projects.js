@@ -33,7 +33,7 @@ const SECTIONS = [
       {
         id: 'event-router',
         name: 'WhatsApp Event Router',
-        longDesc: 'A Go service that keeps a CRM fast during huge broadcasts. It handled 150,000+ live events in a day on under 70 MB of RAM. A 25,000-message broadcast now clears in 25 minutes instead of 2.5 hours, and customer messages always jump the queue.',
+        longDesc: 'A Go service that keeps a CRM fast during huge broadcasts. One live blast of 25,000 messages brought nearly 80,000 events and cleared in 25 minutes instead of 2.5 hours, on a 2 vCPU server. The service itself used under 70 MB of RAM. In load tests, half a CPU core kept up a pace of 900,000+ events an hour.',
       },
       {
         id: 'docentry',
