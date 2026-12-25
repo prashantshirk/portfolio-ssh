@@ -68,7 +68,7 @@ const SECTIONS = [
       {
         id: 'portfolio-ssh',
         name: 'SSH Terminal Portfolio',
-        longDesc: 'You are inside it. No browser, just a terminal app served over SSH, with an AI you can question, ASCII video and a mascot that changes at random. Built with Node.js, Ink and ssh2.',
+        longDesc: 'You are inside it. No browser, just a terminal app served over SSH, with an AI you can question and a mascot that changes at random. Built with Node.js, Ink and ssh2.',
         viewUrl: 'ssh ssh.prashantshirke.me',
       },
     ],
