@@ -5,73 +5,74 @@ const h = React.createElement;
 
 const SECTIONS = [
   {
-    title: 'AI & Web Applications',
+    title: 'AI & backend',
     projects: [
       {
-        id: 'telegram-agent',
-        name: 'Personal Telegram Agent',
-        shortDesc: 'A self-hosted "second brain" bot on an Ubuntu VM turning messages into reminders, tasks, or notes with local OCR and Cloudflare R2.',
-        longDesc: 'A self-hosted "second brain" bot on an Ubuntu VM. Natural-language and voice messages are turned into scheduled reminders, tasks, or stored notes by an LLM. Uploaded PDFs, photos and videos are kept in Cloudflare R2 and retrieved by keyword search over locally OCR\'d text, so files never reach an LLM. Must-not-miss reminders fire as alarm-style pushes through self-hosted ntfy.',
-        githubUrl: 'https://github.com/prashantshirk/personal-agent'
+        id: 'event-router',
+        name: 'WhatsApp Event Router',
+        longDesc: 'A Go service that sits in front of a CRM and catches every WhatsApp event. Customer messages jump the queue, broadcasts wait their turn and duplicates get dropped. Load-tested with 100,000 simulated events on half a CPU core and 256 MB of RAM: none lost, urgent ones through in under 0.2 seconds.',
+      },
+      {
+        id: 'crm-agents',
+        name: 'AI Agents for CRMs',
+        longDesc: 'Support agents that plug into a real CRM. They look up live orders and products, reply on WhatsApp, Instagram and web chat, and hand over to a human when they should. Built with Python, FastAPI, Celery, Redis and Supabase.',
+      },
+      {
+        id: 'second-brain',
+        name: 'Second Brain Telegram Agent',
+        longDesc: 'My self-hosted assistant on Telegram. Send it a text, voice note or document and it becomes a reminder, a task or a searchable note. Reads English, Hindi and Marathi. Built in Go with Gemini and Groq.',
+        githubUrl: 'https://github.com/prashantshirk/personal-agent',
+      },
+      {
+        id: 'music-recommender',
+        name: 'Musico: AI Music Discovery',
+        longDesc: 'A recommender that listens to the music itself, then finds songs that sound alike. New tracks are processed automatically every day. Built with Python, MuQ, Gemini and FastAPI.',
+        viewUrl: 'https://musico.prashantshirke.me',
       },
       {
         id: 'brihanmumbai-fix',
         name: 'Brihanmumbai Fix',
-        shortDesc: 'AI-powered civic complaint platform for Mumbai citizens with multi-model vision pipeline and formal letter generation.',
-        longDesc: 'An AI-powered civic complaint platform for Mumbai citizens. Users report infrastructure issues via photo, and the platform generates a formal complaint letter addressed and routed to the correct BMC ward and department, and tracks resolution status in real time. It uses a multi-model AI vision pipeline (Gemini 2.5 Flash, Gemini 2.5 Flash-Lite, and Gemini 3.1 Flash-Lite) with Groq Llama-4 fallback, and Groq Llama-3.3-70b for formal text generation. Backend built with Flask, JWT cookies auth, rate limiting, and Next.js App Router for frontend.',
+        longDesc: 'Snap a photo of a broken road in Mumbai and get a formal complaint letter addressed to the right ward. AI vision reads the photo, you track the fix. Built with Gemini, Flask and Next.js.',
         viewUrl: 'https://brihanmumbai-fix.vercel.app',
-        githubUrl: 'https://github.com/prashantshirk/brihanmumbai-fix'
+        githubUrl: 'https://github.com/prashantshirk/brihanmumbai-fix',
       },
+    ],
+  },
+  {
+    title: 'Products & systems',
+    projects: [
       {
-        id: 'certgen',
-        name: 'CertGen — Bulk Certificate Generator',
-        shortDesc: 'Web-based bulk certificate automation tool built as a single-binary Go application using HTMX and live previews.',
-        longDesc: 'A web-based certificate automation tool for creating personalized certificates in bulk. Users upload a certificate template and recipient data from CSV, Excel, or Google Sheets, then visually place fields such as names, dates, and scores on the design. The platform provides live previews, custom fonts, filename patterns, and exports certificates as PNG, JPG, or PDF files packaged in a ZIP archive. Built as a lightweight single-binary Go application using HTMX, vanilla JavaScript, and JSON-based session persistence.',
-        viewUrl: 'https://certgen.prashantshirke.me/',
-        githubUrl: 'https://github.com/prashantshirk/certificate-generator'
+        id: 'docentry',
+        name: 'DocEntry: Multi-Tenant Clinic OS',
+        longDesc: 'Software for running a clinic, where every clinic gets its own separate database. Logins for each role and automated backups included. Built with Go, SQLite and React.',
+        viewUrl: 'https://docentry.vercel.app',
       },
       {
         id: 'termsprint',
         name: 'TermSprint',
-        shortDesc: 'Hands-on Linux learning platform with in-browser 32-bit VM via v86, xterm.js, automated grading and leaderboard.',
-        longDesc: 'A hands-on Linux learning platform where students practice shell commands inside a real 32-bit Linux machine running directly in the browser. Each lesson combines guided concepts, practical terminal tasks, progressive hints, automated state-based grading, scoring, and chapter-based progression. It includes a browser-hosted VM powered by v86, xterm.js terminal emulation, responsive React/Vite UI, session-cookie authentication, Neon Postgres persistence, progress tracking, and a global leaderboard. Backend built with Express and TypeScript.',
-        githubUrl: 'https://github.com/prashantshirk/termsprint'
+        longDesc: 'Learn Linux on a real Linux machine that boots inside your browser. Try the commands, get hints, and it checks your work. Built with v86, React, Express and Postgres.',
       },
       {
-        id: 'portfolio-web',
-        name: 'Personal Portfolio Website',
-        shortDesc: 'Personal site built with Next.js and deployed on Vercel, SEO-audited with tuned Cloudflare crawler settings.',
-        longDesc: 'My personal site, built with Next.js and deployed on Vercel. SEO-audited with a corrected robots.ts and sitemap, and Cloudflare bot settings tuned so legitimate crawlers can index it while junk traffic is blocked.',
-        viewUrl: 'https://prashantshirke.me'
-      }
-    ]
-  },
-  {
-    title: 'Systems & Infra',
-    projects: [
-      {
-        id: 'portfolio-ssh',
-        name: 'SSH Terminal Portfolio',
-        shortDesc: 'The portfolio you\'re reading right now. A terminal UI served over SSH on port 22, built with Node.js, Ink/React and ssh2.',
-        longDesc: 'The portfolio you\'re reading right now. A terminal UI served over SSH on port 22, built with Node.js, Ink/React and ssh2. Includes an "Ask AI" assistant backed by Gemini and Groq, with rate limiting.',
-        viewUrl: 'ssh ssh.prashantshirke.me',
-        githubUrl: 'https://github.com/prashantshirk/portfolio-ssh'
-      },
-      {
-        id: 'music-recommender',
-        name: 'Music Recommendation Engine',
-        shortDesc: 'Audio-based recommender using MuQ embeddings and Gemini metadata to score 2,200 songs with a FastAPI Subsonic proxy.',
-        longDesc: 'An audio-based recommender for the self-hosted music platform. MuQ embeddings plus Gemini-generated metadata score about 2,200 songs by cosine similarity, with genre, mood and language bonuses. A FastAPI proxy intercepts Navidrome\'s Subsonic similar-songs endpoint. The embedding pipeline is fully automated through GitHub Actions, Kaggle and an Azure VM.'
+        id: 'certgen',
+        name: 'CertGen: Bulk Certificate Generator',
+        longDesc: 'Upload a certificate design and a list of names, drop the fields where you want them, and download the whole batch at once. A single Go binary with HTMX.',
+        viewUrl: 'https://certgen.prashantshirke.me/',
+        githubUrl: 'https://github.com/prashantshirk/certificate-generator',
       },
       {
         id: 'musico-pwa',
         name: 'Musico PWA',
-        shortDesc: 'A mobile-first progressive web app for Navidrome/Subsonic with virtualized lists, LRU cache, and Howler.js codec fixes.',
-        longDesc: 'A mobile-first progressive web app for the Navidrome/Subsonic backend. Went through a full performance audit: virtualized lists, lazy-loaded images, code splitting, a quota-aware LRU cache, and codec fixes for Howler.js.',
-        githubUrl: 'https://github.com/prashantshirk/musico.git'
-      }
-    ]
-  }
+        longDesc: 'A mobile-first music player for my self-hosted library, tuned to stay fast on a phone.',
+        githubUrl: 'https://github.com/prashantshirk/musico.git',
+      },
+      {
+        id: 'portfolio-ssh',
+        name: 'SSH Terminal Portfolio',
+        longDesc: 'You are inside it. No browser, just a terminal app served over SSH, with an AI you can question, ASCII video and a mascot that changes at random. Built with Node.js, Ink and ssh2.',
+        viewUrl: 'ssh ssh.prashantshirke.me',
+      },
+    ],
+  },
 ];
 
 const ALL_PROJECTS = SECTIONS.flatMap(s => s.projects);
@@ -135,11 +136,14 @@ const wrapTitle = (title, isSelected, maxLength) => {
   return indentedLines.join('\n');
 };
 
-export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E0533C', terminalWidth = 80 }) {
+export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E0533C', terminalWidth = 80, terminalHeight = 24 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeProject, setActiveProject] = useState(null);
   const width = Math.max(20, Math.min(55, terminalWidth - 2));
   const textWidth = width - 2;
+  const compact = terminalHeight < 24;
+  const frameStyle = { flexDirection: 'column', paddingX: 1, paddingY: compact ? 0 : 1, width };
+  const footerGap = compact ? 1 : 2;
 
   useInput((input, key) => {
     if (activeProject) {
@@ -164,7 +168,7 @@ export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E
   if (activeProject) {
     const hasLinks = Boolean(activeProject.viewUrl || activeProject.githubUrl);
     return h(
-      Box, { flexDirection: 'column', padding: 1, width },
+      Box, frameStyle,
       h(Text, { bold: true, color: themeColor }, 'Projects'),
       h(Box, { marginTop: 1, flexDirection: 'column' },
         h(Text, { bold: true }, activeProject.name),
@@ -176,7 +180,7 @@ export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E
           activeProject.githubUrl ? h(Text, { color: themeColor }, formatLink('Code', activeProject.githubUrl, textWidth)) : null
         ) : null
       ),
-      h(Box, { marginTop: 2 },
+      h(Box, { marginTop: footerGap },
         h(Text, { dimColor: true }, '[← / esc] back to projects')
       )
     );
@@ -188,7 +192,7 @@ export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E
 
   SECTIONS.forEach((section, sIdx) => {
     elements.push(
-      h(Box, { key: `sec-${sIdx}`, marginTop: 1 },
+      h(Box, { key: `sec-${sIdx}`, marginTop: compact ? 0 : 1 },
         h(Text, { dimColor: true }, section.title)
       )
     );
@@ -208,13 +212,13 @@ export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E
 
 
   elements.push(
-    h(Box, { key: 'footer', marginTop: 2 },
+    h(Box, { key: 'footer', marginTop: footerGap },
       h(Text, { dimColor: true }, '[↑ ↓ to select · enter to open · esc back]')
     )
   );
 
   return h(
-    Box, { flexDirection: 'column', padding: 1, width },
+    Box, frameStyle,
     ...elements
   );
 }

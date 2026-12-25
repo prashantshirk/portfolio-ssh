@@ -1,10 +1,11 @@
 const NAME = { kind: 'name', text: 'Prashant Shirke' };
 const LOCATION = { kind: 'location', text: 'Mumbai, India' };
-const SHORT_BIO = [NAME, { kind: 'intro', text: 'IT student · software developer.' }, LOCATION];
+const SHORT_BIO = [NAME, { kind: 'intro', text: 'I build things that talk back.' }, { kind: 'invite', text: 'Got an idea? See Links.' }, LOCATION];
 const FULL_BIO = [
   NAME,
-  { kind: 'intro', text: 'Developer studying Information Technology at the University of Mumbai, focused on software engineering and machine learning.' },
-  { kind: 'work', text: 'I build useful software across civic tech, productivity, and self-hosted systems.' },
+  { kind: 'intro', text: 'I build things that talk back.' },
+  { kind: 'work', text: 'AI agents, plus the Go backends behind them. One took 100,000 test events on half a CPU core and dropped none. Currently an AI intern.' },
+  { kind: 'invite', text: 'Got something to build? Find me in Links.' },
   LOCATION,
 ];
 

@@ -143,7 +143,7 @@ export default function Ask({
           null,
           rateLimiter.isBypassed()
             ? 'General assistant mode enabled for this session.'
-            : 'Ask a question about Prashant, or enter the bypass code.'
+            : "Talk to my AI. Work, projects, ideas, anything around them."
         )
       ),
 

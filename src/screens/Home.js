@@ -13,6 +13,7 @@ const TEXT_STYLES = {
   intro: { color: '#D1CBC2' },
   work: { color: '#AAA39A' },
   location: { color: '#77736F' },
+  invite: { color: '#F3EBDD' },
 };
 
 function getTime(timeZone) {

@@ -6,7 +6,7 @@ import LoadingScreen from './components/LoadingScreen.js';
 import Home from './screens/Home.js';
 import Projects from './screens/Projects.js';
 import Contacts from './screens/Contacts.js';
-import Watch from './screens/Watch.js';
+// import Watch from './screens/Watch.js';
 import Ask from './screens/Ask.js';
 import useTerminalSize from './lib/useTerminalSize.js';
 import { pickMascot } from './lib/mascot.js';
@@ -18,7 +18,7 @@ const NAV_ITEMS = [
   { label: 'Links', value: 'links' },
   { label: 'Projects', value: 'projects' },
   { label: 'Ask', value: 'ask' },
-  { label: 'Watch', value: 'watch' },
+  // { label: 'Watch', value: 'watch' },
 ];
 const THEME_COLORS = ['#FF5A00', '#38BDF8'];
 
@@ -147,9 +147,9 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
       ? h(Contacts, screenProps)
       : screen === 'projects'
         ? h(Projects, screenProps)
-        : screen === 'watch'
-          ? h(Watch, screenProps)
-          : h(Ask, screenProps);
+        // : screen === 'watch'
+        //   ? h(Watch, screenProps)
+        : h(Ask, screenProps);
 
   if (loading) return h(Box, { width, height, padding: 1, flexDirection: 'column', overflow: 'hidden' },
     h(LoadingScreen, { width: Math.max(20, width - 2), height: Math.max(8, height - 2), themeColor }));

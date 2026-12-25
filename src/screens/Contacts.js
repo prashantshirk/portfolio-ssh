@@ -4,8 +4,8 @@ import { Box, Text } from 'ink';
 const h = React.createElement;
 
 const LINKS = [
-  { label: 'Website', value: 'https://prashantshirke.me' },
   { label: 'Email', value: 'prashant@prashantshirke.me' },
+  { label: 'Website', value: 'https://prashantshirke.me' },
   { label: 'GitHub', value: 'https://github.com/prashantshirk' },
   { label: 'LinkedIn', value: 'https://linkedin.com/in/prashantshirkee' },
 ];
@@ -20,7 +20,8 @@ export default function Contacts({ themeColor = '#FF4F00', terminalWidth = 80 })
       alignItems: 'center',
       justifyContent: 'center',
     },
-    h(Text, { bold: true, color: '#F3EBDD' }, 'Links'),
+    h(Text, { bold: true, color: '#F3EBDD' }, "Let's build something"),
+    h(Text, { color: '#AAA39A' }, 'AI agents, backend systems or a strange idea.'),
     h(
       Box,
       {
