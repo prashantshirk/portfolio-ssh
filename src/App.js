@@ -9,6 +9,7 @@ import Contacts from './screens/Contacts.js';
 import Watch from './screens/Watch.js';
 import Ask from './screens/Ask.js';
 import useTerminalSize from './lib/useTerminalSize.js';
+import { mascotFor } from './lib/mascot.js';
 import { DEFAULT_TIME_ZONE, lookupVisitorTimeZone } from './lib/visitorTimeZone.js';
 
 const h = React.createElement;
@@ -136,6 +137,7 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
     onBypassUnlocked,
     isStreamBusy,
     timeZone,
+    mascot: mascotFor(clientIP),
     frame: constructionFrame,
   };
   const content = screen === 'about'

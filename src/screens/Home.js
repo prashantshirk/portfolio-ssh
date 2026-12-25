@@ -1,6 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import { Box, Text, Transform } from 'ink';
 import { renderMissMinutes } from '../components/missMinutes.js';
+import { renderDino } from '../components/dino.js';
 import { missMinutesScene } from '../components/missMinutesScene.js';
 import { homeLayout } from '../lib/homeLayout.js';
 
@@ -26,7 +27,7 @@ function getTime(timeZone) {
   return { hour: part('hour'), minute: part('minute'), second: part('second') };
 }
 
-export default function Home({ terminalWidth = 80, terminalHeight = 24, timeZone = 'Asia/Kolkata', themeColor = '#FF5A00', frame = 0 }) {
+export default function Home({ terminalWidth = 80, terminalHeight = 24, timeZone = 'Asia/Kolkata', themeColor = '#FF5A00', frame = 0, mascot = 'clock' }) {
   const firstFrame = useRef(frame).current;
   const currentSecond = Math.floor(Date.now() / 1000);
   const time = useMemo(() => getTime(timeZone), [timeZone, currentSecond]);
@@ -37,8 +38,11 @@ export default function Home({ terminalWidth = 80, terminalHeight = 24, timeZone
 
   const scene = useMemo(() => missMinutesScene(frame, stage), [frame, stage]);
   const stageLines = useMemo(
-    () => (stage.rows ? renderMissMinutes(stage, time, isBlue, scene) : []),
-    [stage, time, isBlue, scene],
+    () => {
+      if (!stage.rows) return [];
+      return mascot === 'dino' ? renderDino(stage, isBlue, scene) : renderMissMinutes(stage, time, isBlue, scene);
+    },
+    [stage, time, isBlue, scene, mascot],
   );
   const stageCanvas = useMemo(() => Array(stage.rows).fill(' '.repeat(stage.cols)).join('\n'), [stage]);
   const clockText = [time.hour, time.minute, time.second].map((value) => String(value).padStart(2, '0')).join(':');

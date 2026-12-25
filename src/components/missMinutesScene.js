@@ -146,6 +146,7 @@ export function missMinutesScene(frame, stage) {
     y,
     facing,
     presence,
+    tick: frame,
     seed: chance(frame),
     pose: { ...pose, blink: frame % 37 < 2 },
     bounds: presence > 0 ? visibleBounds(stage, x, y) : null,
