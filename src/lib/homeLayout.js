@@ -4,7 +4,7 @@ const SHORT_BIO = [NAME, { kind: 'intro', text: 'I build things that talk back.'
 const FULL_BIO = [
   NAME,
   { kind: 'intro', text: 'I build things that talk back.' },
-  { kind: 'work', text: 'AI agents, plus the Go backends behind them. One took 100,000 test events on half a CPU core and dropped none. Currently an AI intern.' },
+  { kind: 'work', text: 'AI agents, and services that stay calm under load. One handled 150,000+ live events in a day without losing a customer message. Currently an AI intern.' },
   { kind: 'invite', text: 'Got something to build? Find me in Links.' },
   LOCATION,
 ];

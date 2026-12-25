@@ -5,13 +5,8 @@ const h = React.createElement;
 
 const SECTIONS = [
   {
-    title: 'AI & backend',
+    title: 'AI',
     projects: [
-      {
-        id: 'event-router',
-        name: 'WhatsApp Event Router',
-        longDesc: 'A Go service that sits in front of a CRM and catches every WhatsApp event. Customer messages jump the queue, broadcasts wait their turn and duplicates get dropped. Load-tested with 100,000 simulated events on half a CPU core and 256 MB of RAM: none lost, urgent ones through in under 0.2 seconds.',
-      },
       {
         id: 'crm-agents',
         name: 'AI Agents for CRMs',
@@ -24,12 +19,6 @@ const SECTIONS = [
         githubUrl: 'https://github.com/prashantshirk/personal-agent',
       },
       {
-        id: 'music-recommender',
-        name: 'Musico: AI Music Discovery',
-        longDesc: 'A recommender that listens to the music itself, then finds songs that sound alike. New tracks are processed automatically every day. Built with Python, MuQ, Gemini and FastAPI.',
-        viewUrl: 'https://musico.prashantshirke.me',
-      },
-      {
         id: 'brihanmumbai-fix',
         name: 'Brihanmumbai Fix',
         longDesc: 'Snap a photo of a broken road in Mumbai and get a formal complaint letter addressed to the right ward. AI vision reads the photo, you track the fix. Built with Gemini, Flask and Next.js.',
@@ -39,18 +28,24 @@ const SECTIONS = [
     ],
   },
   {
-    title: 'Products & systems',
+    title: 'Backend',
     projects: [
+      {
+        id: 'event-router',
+        name: 'WhatsApp Event Router',
+        longDesc: 'A Go service that keeps a CRM fast during huge broadcasts. It handled 150,000+ live events in a day on under 70 MB of RAM. A 25,000-message broadcast now clears in 25 minutes instead of 2.5 hours, and customer messages always jump the queue.',
+      },
       {
         id: 'docentry',
         name: 'DocEntry: Multi-Tenant Clinic OS',
-        longDesc: 'Software for running a clinic, where every clinic gets its own separate database. Logins for each role and automated backups included. Built with Go, SQLite and React.',
+        longDesc: 'Every clinic gets its own SQLite database in WAL mode, so reads keep flowing while someone writes. One Go binary runs it all on a small server, reached through Cloudflare Tunnel and deployed over private Tailscale SSH. Role-based logins and backups included.',
         viewUrl: 'https://docentry.vercel.app',
+        githubUrl: 'https://github.com/prashantshirk/docentry-git',
       },
       {
-        id: 'termsprint',
-        name: 'TermSprint',
-        longDesc: 'Learn Linux on a real Linux machine that boots inside your browser. Try the commands, get hints, and it checks your work. Built with v86, React, Express and Postgres.',
+        id: 'music-search',
+        name: 'Music Search Engine',
+        longDesc: 'Finds songs that sound alike by comparing the audio itself across thousands of tracks. New songs are processed on free GPUs every day, then matched in real time. Built with Python, MuQ, FastAPI and NumPy.',
       },
       {
         id: 'certgen',
@@ -59,17 +54,34 @@ const SECTIONS = [
         viewUrl: 'https://certgen.prashantshirke.me/',
         githubUrl: 'https://github.com/prashantshirk/certificate-generator',
       },
+    ],
+  },
+  {
+    title: 'Cloud hosting & infra',
+    projects: [
       {
-        id: 'musico-pwa',
-        name: 'Musico PWA',
-        longDesc: 'A mobile-first music player for my self-hosted library, tuned to stay fast on a phone.',
-        githubUrl: 'https://github.com/prashantshirk/musico.git',
+        id: 'sitehost',
+        name: 'SiteHost',
+        longDesc: 'My own mini Vercel. Upload a ZIP or connect a GitHub repo and get a live site, with logs and rollback. Two servers with under 1 GB of RAM each do the hosting, GitHub runners do the heavy builds, and Cloudflare Tunnel sits in front.',
+        viewUrl: 'https://app.prashantshirke.me',
+      },
+      {
+        id: 'musico',
+        name: 'Musico',
+        longDesc: 'My private Spotify. Navidrome streams the library from a small Azure server, Nginx and Cloudflare Tunnel handle the networking, a Telegram bot takes uploads, and a mobile web app I built plays it all.',
+        viewUrl: 'https://musico.prashantshirke.me',
+        githubUrl: 'https://github.com/prashantshirk/musico',
       },
       {
         id: 'portfolio-ssh',
-        name: 'SSH Terminal Portfolio',
-        longDesc: 'You are inside it. No browser, just a terminal app served over SSH, with an AI you can question and a mascot that changes at random. Built with Node.js, Ink and ssh2.',
+        name: 'Terminal Portfolio',
+        longDesc: 'You are inside it. The app speaks SSH itself, so visitors never touch a shell or a file. It runs as a locked-down Linux service, limits connection floods, and skips frames when your network is slow. Built with Node.js, Ink and ssh2.',
         viewUrl: 'ssh ssh.prashantshirke.me',
+      },
+      {
+        id: 'servers',
+        name: 'What I Run',
+        longDesc: 'Three small Linux servers, each with under 1 GB of RAM. Between them: a clinic backend, my AI assistant, a hosting platform, a music service, uptime monitoring and this terminal. Cloudflare Tunnel, Tailscale and Docker hold it together. One has been up for over six months.',
       },
     ],
   },
@@ -141,9 +153,10 @@ export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E
   const [activeProject, setActiveProject] = useState(null);
   const width = Math.max(20, Math.min(55, terminalWidth - 2));
   const textWidth = width - 2;
-  const compact = terminalHeight < 24;
+  const tiny = terminalHeight < 24;
+  const compact = terminalHeight < 27;
   const frameStyle = { flexDirection: 'column', paddingX: 1, paddingY: compact ? 0 : 1, width };
-  const footerGap = compact ? 1 : 2;
+  const footerGap = tiny ? 0 : compact ? 1 : 2;
 
   useInput((input, key) => {
     if (activeProject) {
@@ -192,7 +205,7 @@ export default function Projects({ onBack, onProjectOpenChange, themeColor = '#E
 
   SECTIONS.forEach((section, sIdx) => {
     elements.push(
-      h(Box, { key: `sec-${sIdx}`, marginTop: compact ? 0 : 1 },
+      h(Box, { key: `sec-${sIdx}`, marginTop: tiny ? 0 : 1 },
         h(Text, { dimColor: true }, section.title)
       )
     );
