@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import Nav from './components/Nav.js';
-import Butterfly from './components/Butterfly.js';
+// import Butterfly from './components/Butterfly.js';
 import LoadingScreen from './components/LoadingScreen.js';
 import Home from './screens/Home.js';
 import Projects from './screens/Projects.js';
@@ -159,7 +159,8 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
     h(Nav, { items: NAV_ITEMS, activeIndex, themeColor, width: innerWidth, constructionFrame }),
     h(Box, { width: innerWidth, flexDirection: 'column', flexGrow: 1, overflow: 'hidden' },
       h(Box, { width: innerWidth, flexDirection: 'column', flexGrow: 1, justifyContent: 'center', alignItems: 'center' }, content),
-      screen === 'watch' ? null : h(Butterfly, { width: Math.max(20, width - 2), height: Math.max(6, height - 3), screen, frame: constructionFrame, themeColor })),
+      // screen === 'watch' ? null : h(Butterfly, { width: Math.max(20, width - 2), height: Math.max(6, height - 3), screen, frame: constructionFrame, themeColor }),
+      ),
     h(Box, { width: innerWidth, flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
       h(Box, { flexGrow: 1 }, version ? h(Text, { color: '#77736F' }, version) : null),
       h(Text, { wrap: 'truncate' }, ...footer.hints.flatMap(({ key, label }, idx) => [
