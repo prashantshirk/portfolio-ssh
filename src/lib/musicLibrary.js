@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-const DEFAULT_MUSIC_URL = 'http://127.0.0.1:8001';
+const LIBRARY_URL = 'http://127.0.0.1:4533';
+const MATCHER_URL = 'http://127.0.0.1:8001';
 const MAX_CACHED_MATCHES = 300;
 const POOL_SIZE = 100;
 const POOL_TTL_MS = 5 * 60 * 1000;
@@ -12,8 +13,8 @@ let activeLookups = 0;
 
 const clean = (value) => String(value || '').replace(/[\x00-\x1F\x7F-\x9F]/g, ' ').trim();
 
-async function fetchSongs(endpoint, listKey, options) {
-  const { MUSIC_URL = DEFAULT_MUSIC_URL, MUSIC_USER, MUSIC_PASSWORD } = process.env;
+async function fetchSongs(serverUrl, endpoint, listKey, options) {
+  const { MUSIC_URL = serverUrl, MUSIC_USER, MUSIC_PASSWORD } = process.env;
   if (!MUSIC_USER || !MUSIC_PASSWORD) return null;
   const salt = randomBytes(8).toString('hex');
   const token = createHash('md5').update(MUSIC_PASSWORD + salt).digest('hex');
@@ -34,7 +35,7 @@ async function fetchSongs(endpoint, listKey, options) {
 
 export async function randomSongs(count) {
   if (!pool || Date.now() > poolExpiresAt) {
-    pool = fetchSongs('getRandomSongs', 'randomSongs', { size: POOL_SIZE });
+    pool = fetchSongs(LIBRARY_URL, 'getRandomSongs', 'randomSongs', { size: POOL_SIZE });
     poolExpiresAt = Date.now() + POOL_TTL_MS;
   }
   const songs = await pool;
@@ -51,7 +52,7 @@ export async function similarSongs(id, count) {
   if (matchCache.has(id)) return matchCache.get(id);
   if (activeLookups >= MAX_LOOKUPS) return null;
   activeLookups += 1;
-  const songs = await fetchSongs('getSimilarSongs', 'similarSongs', { id, count: count + 1 });
+  const songs = await fetchSongs(MATCHER_URL, 'getSimilarSongs', 'similarSongs', { id, count: count + 1 });
   activeLookups -= 1;
   if (!songs) return null;
   const matches = songs.filter((song) => song.id !== id).slice(0, count);
