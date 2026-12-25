@@ -50,6 +50,7 @@ const SECTIONS = [
       {
         id: 'music-search',
         name: 'Music Search Engine',
+        demo: { view: SongDemo, hint: 'find songs that sound alike' },
         longDesc: 'Finds songs that sound alike by comparing the audio itself across thousands of tracks. New songs are processed on free GPUs every day, then matched in real time. Built with Python, MuQ, FastAPI and NumPy.',
       },
       {
@@ -73,7 +74,6 @@ const SECTIONS = [
       {
         id: 'musico',
         name: 'Musico',
-        demo: { view: SongDemo, hint: 'explore my music library' },
         longDesc: 'My private Spotify. Navidrome streams the library from a small Azure server, Nginx and Cloudflare Tunnel handle the networking, a Telegram bot takes uploads, and a mobile web app I built plays it all.',
         viewUrl: 'https://musico.prashantshirke.me',
         githubUrl: 'https://github.com/prashantshirk/musico',
