@@ -53,8 +53,7 @@ export default function Contacts({ themeColor = '#FF4F00', terminalWidth = 80, c
     h(
       Box,
       { marginTop: 1, flexDirection: 'column', alignItems: 'center' },
-      h(Text, { color: themeColor, bold: true }, 'Press m to message me from here'),
-      h(Text, { dimColor: true }, 'Visits are logged: IP and rough location.')
+      h(Text, { color: themeColor, bold: true }, 'Press m to message me from here')
     )
   );
 }
