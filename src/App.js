@@ -65,6 +65,7 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
   const [constructionFrame, setConstructionFrame] = useState(0);
   const [mascot] = useState(pickMascot);
   const [timeZone, setTimeZone] = useState(DEFAULT_TIME_ZONE);
+  const [askHistory, setAskHistory] = useState([]);
   const { width, height } = useTerminalSize();
 
   useEffect(() => {
@@ -143,6 +144,8 @@ export default function App({ onQuit, rateLimiter, askAI, scopedContext, general
     terminalHeight: height,
     rateLimiter,
     askAI,
+    askHistory,
+    onAskHistoryChange: setAskHistory,
     scopedContext,
     generalContext,
     onBypassUnlocked,

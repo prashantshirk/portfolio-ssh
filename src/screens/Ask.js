@@ -33,6 +33,8 @@ const wrapText = (text, maxLength) => {
 export default function Ask({
   onBack,
   askAI,
+  askHistory,
+  onAskHistoryChange,
   scopedContext,
   generalContext,
   rateLimiter,
@@ -41,12 +43,13 @@ export default function Ask({
   terminalWidth = 80,
 }) {
   const [query, setQuery] = useState('');
-  const [history, setHistory] = useState([]);
-  const [viewIndex, setViewIndex] = useState(0);
+  const [localHistory, setLocalHistory] = useState([]);
+  const history = Array.isArray(askHistory) ? askHistory : localHistory;
+  const setHistory = onAskHistoryChange || setLocalHistory;
+  const [viewIndex, setViewIndex] = useState(() => Math.max(0, history.length - 1));
   const [isThinking, setIsThinking] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [statusColor, setStatusColor] = useState('red');
-  const [askCount, setAskCount] = useState(0);
 
   const width = Math.max(20, Math.min(64, terminalWidth - 4));
 
@@ -103,13 +106,12 @@ export default function Ask({
 
     // 3. Allowed: Record and perform query
     rateLimiter.recordAsk();
-    setAskCount((prev) => prev + 1);
     setIsThinking(true);
 
     try {
       const context = rateLimiter.isBypassed() ? generalContext : scopedContext;
       const maxTokens = rateLimiter.isBypassed() ? 2000 : 300;
-      const answer = await askAI(inputVal, context, maxTokens);
+      const answer = await askAI(inputVal, context, maxTokens, history);
       const cleanAns = sanitizeText(answer);
       setHistory((prev) => {
         const next = [...prev, { question: inputVal, answer: cleanAns }];
